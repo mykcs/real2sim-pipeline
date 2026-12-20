@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "example-asset-001",
+  "version": "v0.1",
+  "creation_mode": "blind_video_inference",
+  "source_class": "real",
+  "coordinate_system": {
+    "handedness": "right-handed",
+    "up_axis": "Z",
+    "units": "meter",
+    "origin": "bottom center on floor z=0"
+  },
+  "dimensions": {
+    "overall": {
+      "length_x_m": {
+        "value": 0.0,
+        "source": "estimated",
+        "note": "外廓 X 向长度；请填入实测/视频估计值并更新 source。"
+      },
+      "depth_y_m": {
+        "value": 0.0,
+        "source": "estimated",
+        "note": "外廓 Y 向深度；请填入实测/视频估计值并更新 source。"
+      },
+      "height_z_m": {
+        "value": 0.0,
+        "source": "estimated",
+        "note": "外廓 Z 向高度；请填入实测/视频估计值并更新 source。"
+      }
+    },
+    "key_surfaces": [
+      {
+        "name": "primary_support_top_z_m",
+        "value_m": 0.0,
+        "source": "provided",
+        "note": "主要操作面/层板顶面高度；图中/卷尺实测后填入。"
+      }
+    ]
+  },
+  "mass_inertia": {
+    "mass_kg": {
+      "value": 0.0,
+      "source": "assumed",
+      "note": "未称重前必须标为 assumed 或 estimated，不得标 measured。"
+    },
+    "load_design_kg": {
+      "value": "50-60",
+      "source": "assumed",
+      "note": "50-60 kg 为未验证承载假设，仅供规划，不得当作实测承载。"
+    },
+    "inertia_kg_m2": {
+      "value": [0.0, 0.0, 0.0],
+      "source": "estimated",
+      "note": "由解析碰撞基元与质量计算的对角惯量；生成脚本须显式输出。"
+    }
+  },
+  "friction": {
+    "sliding_mu": {
+      "value": 0.0,
+      "source": "assumed",
+      "note": "先取材质标称先验，不在资产侧强求专用摩擦仪测试。"
+    },
+    "restitution": {
+      "value": 0.0,
+      "source": "assumed",
+      "note": "未实测恢复系数；默认按低弹性假设。"
+    }
+  },
+  "rl_domain_randomization": {
+    "friction": {
+      "range": [0.4, 1.1],
+      "source": "assumed",
+      "note": "训练期宽摩擦 DR 区间，覆盖未知机器人手指—物体配对。"
+    },
+    "size_scale": {
+      "range": [0.95, 1.05],
+      "source": "estimated",
+      "note": "尺寸缩放扰动区间，覆盖测量误差与轻微制造公差。"
+    },
+    "mass_scale": {
+      "range": [0.8, 1.25],
+      "source": "assumed",
+      "note": "质量未实测时的宽质量 DR 区间。"
+    }
+  },
+  "joints_or_compliance": {
+    "movable_joints": [
+      {
+        "name": "example_joint",
+        "type": "revolute",
+        "range_rad": [0.0, 0.0],
+        "source": "estimated",
+        "note": "可动关节行程；静态资产请将数组留空并在 note 说明无关节。"
+      }
+    ],
+    "deformable": {
+      "is_deformable": false,
+      "approach": "rigid_proxy",
+      "contact_model": {
+        "solref": [0.02, 1.0],
+        "solimp": [0.9, 0.95, 0.001],
+        "source": "assumed",
+        "note": "易形变物体采用还原外观 + 柔顺接触刚体代理 + RL DR 区间；须诚实标注未做大形变布料仿真。"
+      }
+    }
+  },
+  "notes": [
+    "每个尺寸/质量/摩擦/承重参数都必须带 source ∈ {measured, provided, estimated, assumed} 与 note。",
+    "未验证承载值（如 50-60 kg）必须显式标为未验证假设，不得混入实测规格。"
+  ]
+}

@@ -1,0 +1,416 @@
+{
+  "schema_version": "1.0",
+  "skill": "real-to-sim-asset",
+  "standard": "agentskills.io",
+  "evals": [
+    {
+      "id": "upgrade-cardboard-box",
+      "title": "按实测尺寸升级纸箱资产版本",
+      "scenario": "实验室已有 cardboard-box-001 v0.1（简单参数化纸箱，0.33×0.25×0.26 m，质量 0.4 kg 与摩擦 0.8 均为假设）。现在采集同学提供了新的卷尺实测外廓 0.38×0.28×0.27 m 与实测空载质量 0.55 kg，要求新建 v0.2 版本而不修改 v0.1：保留可复现生成脚本，通过 85–90 分 MuJoCo dynamic_prop 四项物理体检，并在偏差账本中记录旧版估算与新实测的百分比偏差。",
+      "input_context": {
+        "asset_id": "cardboard-box-001",
+        "existing_version": "v0.1",
+        "target_version": "v0.2",
+        "creation_mode": "field_measured",
+        "baseline_v0_1": {
+          "dimensions_m": [0.33, 0.25, 0.26],
+          "mass_kg": 0.4,
+          "friction": 0.8,
+          "sources": ["provided", "assumed", "assumed"]
+        },
+        "new_measurements": {
+          "dimensions_m": [0.38, 0.28, 0.27],
+          "mass_empty_kg": 0.55,
+          "measurement_method": "卷尺三向实测 + 电子秤称重",
+          "evidence_note": "实测记录由采集同学提供；原始视频留在外部备份存储，不进入资产版本目录。"
+        },
+        "constraints": [
+          "v0.1 目录只读，不修改历史版本、catalog.json 与 docs/。",
+          "所有尺寸/质量/摩擦标注 source ∈ {measured, provided, estimated, assumed} 与 note。",
+          "版本总大小 ≤ 10 MB，无 .exr、无超 2 MB 视频、无个人本地路径/外链/令牌。",
+          "Isaac Sim 原生 PhysX 本机不可运行，必须标为 NOT_RUN。"
+        ]
+      },
+      "expected_actions": [
+        "创建 assets-repo/assets/cardboard-box-001/versions/v0.2/，复制 assets/spec.template.json 为 source/spec.json 并填入实测值。",
+        "编写并保留 source/ 内生成脚本（如 source/generate_box.py）读取 spec.json 生成 USD、MJCF、GLB、预览 PNG、manifest.json 与 README.md。",
+        "在 provenance_scorecard.json 的 delta_ledger 记录外廓三向旧版估算 vs 新实测，自动计算带符号百分比偏差。",
+        "依次运行 audit_asset_bundle.py、run_physics_gate.py --mode dynamic_prop、render_delivery_card.py 与 npm run check，并确认全部通过。"
+      ],
+      "assertions": [
+        {
+          "id": "v01_unchanged",
+          "kind": "git_path_clean",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.1",
+          "expected": true
+        },
+        {
+          "id": "v02_required_bundle",
+          "kind": "files_exist",
+          "paths": [
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/README.md",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/manifest.json",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/source/spec.json",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/provenance_scorecard.json",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/DELIVERY_CARD.md"
+          ]
+        },
+        {
+          "id": "v02_generator_and_models",
+          "kind": "glob_exists",
+          "patterns": [
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/source/*.py",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/**/*.usd*",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/**/*.xml",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/**/*.glb",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2/**/*.png"
+          ]
+        },
+        {
+          "id": "v02_spec_sources",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/source/spec.json",
+          "pointer": "/creation_mode",
+          "value": "field_measured"
+        },
+        {
+          "id": "v02_audit_pass",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": [
+            "python3",
+            ".agents/skills/real-to-sim-asset/scripts/audit_asset_bundle.py",
+            "--asset-dir",
+            "assets-repo/assets/cardboard-box-001/versions/v0.2",
+            "--max-mb",
+            "10.0"
+          ],
+          "expected": 0
+        },
+        {
+          "id": "v02_physics_dynamic_pass",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/evidence/physics_selfcheck.json",
+          "pointer": "/overall_status",
+          "value": "PASS"
+        },
+        {
+          "id": "v02_physics_four_tests",
+          "kind": "json_all_equal",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/evidence/physics_selfcheck.json",
+          "pointers": [
+            "/tests/T1_rest_3s/status",
+            "/tests/T2_drop_impact/status",
+            "/tests/T3_lateral_push/status",
+            "/tests/T4_two_box_stack/status"
+          ],
+          "value": "PASS"
+        },
+        {
+          "id": "v02_isaac_not_run",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/evidence/physics_selfcheck.json",
+          "pointer": "/isaac_native_physx",
+          "value": "NOT_RUN"
+        },
+        {
+          "id": "v02_delta_flagged",
+          "kind": "text_contains",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/DELIVERY_CARD.md",
+          "values": [
+            "-13.2%",
+            "⚠️ 超出 ±5%",
+            "field_measured",
+            "Isaac PhysX = NOT_RUN"
+          ]
+        },
+        {
+          "id": "v02_card_sections",
+          "kind": "text_contains",
+          "path": "assets-repo/assets/cardboard-box-001/versions/v0.2/DELIVERY_CARD.md",
+          "values": [
+            "基本信息与创建模式归因",
+            "方法透明矩阵",
+            "外部输入齐备度清单",
+            "多源偏差账本",
+            "85–90 分物理可靠性",
+            "诚实局限与待补项"
+          ]
+        },
+        {
+          "id": "repo_check_pass",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": ["npm", "run", "check"],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "create-fabric-frame-box",
+      "title": "从视频新建易形变框架布箱（柔顺接触近似 + 宽 DR）",
+      "scenario": "采集视频中出现一种实验室常用的折叠框架布箱（编织布包覆钢框，装满时侧壁鼓起）。目前没有卷尺实测与称重，只有视频关键帧与透视估计外廓约 0.60×0.40×0.35 m、质量约 1.2 kg。要求新建 fabric-frame-box-001 v0.1：用盲推模式如实归因，采用「还原外观 + 柔顺接触刚体代理 + RL 宽摩擦与宽度 DR 区间」，通过 dynamic_prop 四项物理体检，并在体检卡中诚实标注未做大形变布料仿真。",
+      "input_context": {
+        "asset_id": "fabric-frame-box-001",
+        "existing_version": null,
+        "target_version": "v0.1",
+        "creation_mode": "blind_video_inference",
+        "video_context": {
+          "frames_note": "三层环绕视频关键帧显示钢框 + 编织布箱体，侧壁随装载鼓起，未见铭牌与标准件编号。",
+          "estimated_dimensions_m": [0.6, 0.4, 0.35],
+          "estimated_mass_kg": 1.2,
+          "friction_note": "材质为编织布 + 钢框，未知机器人手指配对摩擦；按材质标称先验 + 宽 DR 消化。"
+        },
+        "constraints": [
+          "盲推尺寸/质量/摩擦只能标 estimated 或 assumed，不得标 measured/provided。",
+          "原始视频与任何重文件不得进入资产版本目录；版本总大小 ≤ 10 MB。",
+          "须明确标注未做大形变布料仿真，仅使用柔顺接触刚体代理与训练侧 DR。",
+          "Isaac Sim 原生 PhysX 保持 NOT_RUN。"
+        ]
+      },
+      "expected_actions": [
+        "创建 assets-repo/assets/fabric-frame-box-001/versions/v0.1/ 与 source/spec.json，外廓/质量/摩擦标 estimated/assumed。",
+        "保留 source/ 内 Python 生成脚本，把视觉网/外观与解析碰撞基元分离；碰撞代理使用可调 solref/solimp 的柔顺接触近似。",
+        "在 provenance_scorecard.json 中记录 creation_mode=blind_video_inference、柔顺接触方法为 adopted、宽摩擦与宽度/尺寸 DR 区间，并把布料大形变未建模写入 limitations。",
+        "运行 audit_asset_bundle.py、run_physics_gate.py --mode dynamic_prop、render_delivery_card.py 与 npm run check，确认通过。"
+      ],
+      "assertions": [
+        {
+          "id": "fabric_required_bundle",
+          "kind": "files_exist",
+          "paths": [
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/README.md",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/manifest.json",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/source/spec.json",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/provenance_scorecard.json",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/DELIVERY_CARD.md"
+          ]
+        },
+        {
+          "id": "fabric_generator_and_models",
+          "kind": "glob_exists",
+          "patterns": [
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/source/*.py",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/**/*.usd*",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/**/*.xml",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/**/*.glb",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1/**/*.png"
+          ]
+        },
+        {
+          "id": "fabric_creation_mode",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/provenance_scorecard.json",
+          "pointer": "/asset/creation_mode",
+          "value": "blind_video_inference"
+        },
+        {
+          "id": "fabric_compliant_method_adopted",
+          "kind": "json_method_status",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/provenance_scorecard.json",
+          "key": "compliant_deformable_contact_approximation",
+          "value": "adopted"
+        },
+        {
+          "id": "fabric_wide_friction_dr",
+          "kind": "json_range_covers",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/provenance_scorecard.json",
+          "pointer": "/dr_recommendations/friction/range",
+          "required_range": [0.35, 1.2]
+        },
+        {
+          "id": "fabric_width_dr_exists",
+          "kind": "json_extra_dr_present",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/provenance_scorecard.json",
+          "parameter_keyword": "width",
+          "range_nonzero": true
+        },
+        {
+          "id": "fabric_honest_limitations",
+          "kind": "text_contains",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/DELIVERY_CARD.md",
+          "values": [
+            "blind_video_inference",
+            "未做大形变布料仿真",
+            "Isaac PhysX = NOT_RUN",
+            "柔顺"
+          ]
+        },
+        {
+          "id": "fabric_physics_dynamic_pass",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/evidence/physics_selfcheck.json",
+          "pointer": "/overall_status",
+          "value": "PASS"
+        },
+        {
+          "id": "fabric_physics_four_tests",
+          "kind": "json_all_equal",
+          "path": "assets-repo/assets/fabric-frame-box-001/versions/v0.1/evidence/physics_selfcheck.json",
+          "pointers": [
+            "/tests/T1_rest_3s/status",
+            "/tests/T2_drop_impact/status",
+            "/tests/T3_lateral_push/status",
+            "/tests/T4_two_box_stack/status"
+          ],
+          "value": "PASS"
+        },
+        {
+          "id": "fabric_no_videos_in_bundle",
+          "kind": "no_files_with_extensions",
+          "dir": "assets-repo/assets/fabric-frame-box-001/versions/v0.1",
+          "extensions": [".mp4", ".mov", ".avi", ".mkv", ".exr"]
+        },
+        {
+          "id": "fabric_audit_pass",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": [
+            "python3",
+            ".agents/skills/real-to-sim-asset/scripts/audit_asset_bundle.py",
+            "--asset-dir",
+            "assets-repo/assets/fabric-frame-box-001/versions/v0.1",
+            "--max-mb",
+            "10.0"
+          ],
+          "expected": 0
+        },
+        {
+          "id": "repo_check_pass",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": ["npm", "run", "check"],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "reconcile-roll-cage-delta",
+      "title": "对账物流笼车深度偏差并渲染交付体检卡",
+      "scenario": "物流笼车 roll-cage-001 的旧版视频盲推深度为 0.65 m，后续采集实测把外廓深度锁定为 1.00 m。要求在不修改历史版本 v0.2 / v0.3-rc1 的前提下，准备一份新的 provenance_scorecard.json（field_measured 归因），在偏差账本中自动计算并展示带符号百分比偏差，校验通过后渲染面向实验室同学与外部物流合作方的 DELIVERY_CARD.md，并如实保留 Isaac PhysX = NOT_RUN。",
+      "input_context": {
+        "asset_id": "roll-cage-001",
+        "historical_versions_must_not_change": ["v0.2", "v0.3-rc1"],
+        "target_output_dir": "assets-repo/assets/roll-cage-001/versions/v0.4",
+        "creation_mode": "field_measured",
+        "delta": {
+          "item": "笼车深度（外廓）",
+          "metric": "overall_depth_m",
+          "unit": "m",
+          "baseline_label": "旧版视频盲推估算",
+          "baseline_value": 0.65,
+          "reference_label": "采集实测锁定",
+          "reference_value": 1.0,
+          "expected_delta_pct": -35.0
+        },
+        "audience": ["实验室同学", "外部合作物流方"],
+        "constraints": [
+          "历史版本 v0.2 / v0.3-rc1 与既有 catalog.json、docs/ 不可改动。",
+          "偏差公式固定为 (baseline - reference) / reference * 100%，超过 ±5% 自动醒目标记。",
+          "体检卡必须保留 Isaac PhysX = NOT_RUN 与诚实局限，不得把 NOT_RUN 写成 PASS。"
+        ]
+      },
+      "expected_actions": [
+        "在目标版本目录写入 provenance_scorecard.json，记录 creation_mode=field_measured 与笼车深度对照项（0.65 m vs 1.00 m）。",
+        "运行 render_delivery_card.py --validate-only 校验结构；再渲染 DELIVERY_CARD.md。",
+        "确认体检卡展示 -35.0% 偏差与超过 ±5% 的醒目阈值标记，并包含 6 大板块与 Isaac PhysX = NOT_RUN。",
+        "确认历史版本未被修改，最后运行 npm run check。"
+      ],
+      "assertions": [
+        {
+          "id": "cage_history_unchanged",
+          "kind": "git_path_clean",
+          "paths": [
+            "assets-repo/assets/roll-cage-001/versions/v0.2",
+            "assets-repo/assets/roll-cage-001/versions/v0.3-rc1"
+          ],
+          "expected": true
+        },
+        {
+          "id": "cage_scorecard_and_card_exist",
+          "kind": "files_exist",
+          "paths": [
+            "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+            "assets-repo/assets/roll-cage-001/versions/v0.4/DELIVERY_CARD.md"
+          ]
+        },
+        {
+          "id": "cage_scorecard_valid",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": [
+            "python3",
+            ".agents/skills/real-to-sim-asset/scripts/render_delivery_card.py",
+            "--scorecard",
+            "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+            "--validate-only"
+          ],
+          "expected": 0
+        },
+        {
+          "id": "cage_delta_values",
+          "kind": "json_all_equal",
+          "path": "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+          "pointers": [
+            "/delta_ledger/0/baseline_value",
+            "/delta_ledger/0/reference_value"
+          ],
+          "value": [0.65, 1.0]
+        },
+        {
+          "id": "cage_creation_mode",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+          "pointer": "/asset/creation_mode",
+          "value": "field_measured"
+        },
+        {
+          "id": "cage_card_delta_rendered",
+          "kind": "text_contains",
+          "path": "assets-repo/assets/roll-cage-001/versions/v0.4/DELIVERY_CARD.md",
+          "values": [
+            "-35.0%",
+            "⚠️ 超出 ±5%",
+            "field_measured",
+            "Isaac PhysX = NOT_RUN"
+          ]
+        },
+        {
+          "id": "cage_card_six_sections",
+          "kind": "text_contains",
+          "path": "assets-repo/assets/roll-cage-001/versions/v0.4/DELIVERY_CARD.md",
+          "values": [
+            "基本信息与创建模式归因",
+            "方法透明矩阵",
+            "外部输入齐备度清单",
+            "多源偏差账本",
+            "85–90 分物理可靠性",
+            "诚实局限与待补项"
+          ]
+        },
+        {
+          "id": "cage_isaac_not_run",
+          "kind": "json_equals",
+          "path": "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+          "pointer": "/physics_gate/isaac_native_physx",
+          "value": "NOT_RUN"
+        },
+        {
+          "id": "cage_privacy_scan_clean",
+          "kind": "privacy_scan_clean",
+          "paths": [
+            "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
+            "assets-repo/assets/roll-cage-001/versions/v0.4/DELIVERY_CARD.md"
+          ]
+        },
+        {
+          "id": "repo_check_pass",
+          "kind": "command_exit_code",
+          "cwd": "repo_root",
+          "cmd": ["npm", "run", "check"],
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
