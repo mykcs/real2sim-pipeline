@@ -2,7 +2,7 @@
 name: real-to-sim-asset
 description: 将真机视频、照片或规格转化为可复现的 OpenUSD + MJCF + GLB 机器人仿真资产，升级既有资产版本、核算多源尺寸偏差并生成透明交付体检卡；当需要新建或升级 Real-to-Sim 资产、核查尺寸来源与物理门禁、生成 DELIVERY_CARD 或对账多源尺寸偏差时使用。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   standard: "agentskills.io"
   target_simulators: ["mujoco", "isaac-sim"]
 ---
@@ -12,6 +12,13 @@ metadata:
 本 Skill 面向本资产仓库的版本化仿真资产生产：从真机视频/照片/实测/图纸出发，
 产出**可复现、可审计、离线可用**的 OpenUSD + MJCF + GLB 资产包，并用确定性脚本
 完成体积/隐私审计、85–90 分 MuJoCo 物理体检与面向实验室及外部合作物流方的交付体检卡。
+
+## 0. 双端协作模式（Cloud Brain + Local Executor）
+
+- **云端多模态强脑（Cloud Brain）**：直接观看真机视频/照片并做多模态理解，直接产出**极简依赖的完整生成代码**、`source/spec.json` 与 `provenance_scorecard.json` 初稿。
+- **本地执行器（Local Executor）**：负责落盘写入版本目录、生成模型并执行 `scripts/` 三件套（`audit_asset_bundle.py` → `run_physics_gate.py` → `render_delivery_card.py`）及 `npm run check`。
+- **Isaac Sim 对接**：本地有 GPU 服务器与 Isaac Sim 环境时实跑 Isaac Sim 原生 PhysX 并更新证据；无该环境时必须保持 `isaac_native_physx: NOT_RUN`，严禁标为 `PASS`。
+- **回传迭代**：本地执行器把渲染截图、物理体检 JSON 与日志回传云端，由 Cloud Brain 迭代生成代码或 `spec.json`，直到体积/隐私审计与物理门禁全部通过。
 
 ## 适用场景
 
