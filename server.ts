@@ -133,7 +133,7 @@ async function createServer() {
 
   // Health endpoint
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, service: "real-to-sim-asset", version: "2.1.0" });
+    res.json({ ok: true, service: "real2sim-pipeline", version: "2.1.0" });
   });
 
   // Bootstrap templates, contract metadata, eval cases, and reference docs
@@ -342,7 +342,7 @@ async function createServer() {
   app.listen(PORT, "0.0.0.0", () => {
     const bootMs = Math.round(performance.now() - bootStart);
     const mode = fs.existsSync(distIndex) ? "prebuilt-dist" : "vite-middleware";
-    console.log(`[real-to-sim-asset] Listening on http://0.0.0.0:${PORT} (${mode}, ready in ${bootMs}ms)`);
+    console.log(`[real2sim-pipeline] Listening on http://0.0.0.0:${PORT} (${mode}, ready in ${bootMs}ms)`);
   });
 }
 

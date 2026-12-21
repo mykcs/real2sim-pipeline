@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated regression suite for real-to-sim-asset Skill v2.1.
+"""Automated regression suite for real2sim-pipeline Skill v2.1.
 
 All temporary test artifacts are written strictly inside /tmp (never mutates repo).
 Runs 7 regression gates:

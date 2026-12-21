@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "real-to-sim-asset",
+      "name": "real2sim-pipeline",
       "dependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "@types/react": "^19.3.4",

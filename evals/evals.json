@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "skill": "real-to-sim-asset",
+  "skill": "real2sim-pipeline",
   "standard": "agentskills.io",
   "evals": [
     {
@@ -79,7 +79,7 @@
           "cwd": "repo_root",
           "cmd": [
             "python3",
-            ".agents/skills/real-to-sim-asset/scripts/audit_asset_bundle.py",
+            ".agents/skills/real2sim-pipeline/scripts/audit_asset_bundle.py",
             "--asset-dir",
             "assets-repo/assets/cardboard-box-001/versions/v0.2",
             "--max-mb",
@@ -267,7 +267,7 @@
           "cwd": "repo_root",
           "cmd": [
             "python3",
-            ".agents/skills/real-to-sim-asset/scripts/audit_asset_bundle.py",
+            ".agents/skills/real2sim-pipeline/scripts/audit_asset_bundle.py",
             "--asset-dir",
             "assets-repo/assets/fabric-frame-box-001/versions/v0.1",
             "--max-mb",
@@ -340,7 +340,7 @@
           "cwd": "repo_root",
           "cmd": [
             "python3",
-            ".agents/skills/real-to-sim-asset/scripts/render_delivery_card.py",
+            ".agents/skills/real2sim-pipeline/scripts/render_delivery_card.py",
             "--scorecard",
             "assets-repo/assets/roll-cage-001/versions/v0.4/provenance_scorecard.json",
             "--validate-only"

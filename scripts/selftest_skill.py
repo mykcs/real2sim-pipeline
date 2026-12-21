@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for real-to-sim-asset Skill v2.0: prevents template drift & validates exporters + preflight."""
+"""Self-test for real2sim-pipeline Skill v2.0: prevents template drift & validates exporters + preflight."""
 from __future__ import annotations
 
 import json

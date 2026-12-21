@@ -1,6 +1,6 @@
 # AGENTS.md — 给所有 AI Agent 的仓库协作规则
 
-本仓库（`real-to-sim-asset`）在根目录同时放了两套有意共存的东西。无论你是云端大脑（Cloud Brain）、本地执行 Agent（Codex / Claude Code），还是 AI Studio Build，都**必须**遵守以下边界：
+本仓库（`real2sim-pipeline`）在根目录同时放了两套有意共存的东西。无论你是云端大脑（Cloud Brain）、本地执行 Agent（Codex / Claude Code），还是 AI Studio Build，都**必须**遵守以下边界：
 
 ## 1. 唯一权威源（Single Source of Truth：纯 Python Skill）
 - **唯一云端入口**：`SKILL.md`（云端大脑只读这 1 个文件即可；第 4 节契约由 `scripts/sync_skill_contract.py` 自动锁定，禁止手工乱改）。

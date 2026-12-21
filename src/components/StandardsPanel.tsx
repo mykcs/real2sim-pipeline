@@ -11,9 +11,9 @@ interface StandardsPanelProps {
   onRunSelftest: () => void;
 }
 
-const LOCAL_HANDOFF_TEXT = `HANDOFF_TO_LOCAL — real-to-sim-asset v2.0 → v2.1 本地增量升级任务单
+const LOCAL_HANDOFF_TEXT = `HANDOFF_TO_LOCAL — real2sim-pipeline v2.0 → v2.1 本地增量升级任务单
 
-执行位置：本机公开仓库 real-to-sim-asset（严禁触碰私有资产仓）
+执行位置：本机公开仓库 real2sim-pipeline（严禁触碰私有资产仓）
 目标：保留既有已调通的 Isaac Sim PhysX 逻辑，做小步增量升级并用本机 uv 缓存真机回归验收（暂不 git push）。
 
 1. scripts/r2s_kit/contract.py

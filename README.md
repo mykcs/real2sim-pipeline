@@ -1,4 +1,4 @@
-# real-to-sim-asset
+# real2sim-pipeline
 
 Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
 

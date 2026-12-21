@@ -1,5 +1,5 @@
 ---
-name: real-to-sim-asset
+name: real2sim-pipeline
 description: Use when creating or upgrading physics-reliable (G2/P2, and optional P2->P3 micro-interaction calibration) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation. Do NOT use for general 3D art rendering or unrelated coding tasks.
 ---
 
