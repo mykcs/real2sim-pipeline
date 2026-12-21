@@ -211,8 +211,8 @@ export default function App() {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-slate-500">资产包体积上限</dt>
-                    <dd className="font-mono text-slate-900 tabular-nums">10.0 MB</dd>
+                    <dt className="text-slate-500">资产包推荐体积</dt>
+                    <dd className="font-mono text-slate-900 tabular-nums">&le; 100 MB</dd>
                   </div>
                 </dl>
               </div>

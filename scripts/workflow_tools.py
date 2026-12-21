@@ -97,11 +97,11 @@ def cmd_sync(ver_dir: Path) -> None:
     sc_p = ver_dir / "provenance_scorecard.json"
     sc = json.loads(sc_p.read_text(encoding="utf-8"))
 
-    # Enforce all 11 technology disclosure methods are present with non-empty notes
+    # Enforce all 11 technology disclosure methods are present with substantive rationale (>= 6 chars)
     m_map = {m.get("key"): m for m in sc.get("methods", [])}
-    missing = [k for k, _ in METHOD_KEYS if k not in m_map or not str(m_map[k].get("note", "")).strip()]
+    missing = [k for k, _ in METHOD_KEYS if k not in m_map or len(str(m_map[k].get("note", "")).strip()) < 6]
     if missing:
-        print(f"SYNC_ERROR: methods[] missing or empty note for: {missing}")
+        print(f"SYNC_ERROR: methods[] missing or too-short (<6 chars) rationale note for: {missing}")
         sys.exit(1)
 
     audit_p = ver_dir / "evidence" / "audit_bundle.json"

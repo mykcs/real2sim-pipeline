@@ -5,6 +5,7 @@ export const CREATION_MODES = [
   "forensic_catalog_anchored",
   "field_measured",
   "partner_spec_driven",
+  "ai_imagination_synthetic",
 ] as const;
 
 export const SOURCE_TAGS = ["measured", "provided", "estimated", "assumed"] as const;
@@ -13,6 +14,17 @@ export const TRACKS = ["blind_then_reflect", "direct_with_dims", "blind_only"] a
 
 export const ASSET_MODES = ["static_support", "dynamic_prop"] as const;
 export type AssetMode = (typeof ASSET_MODES)[number];
+
+export const ASSET_ROLES = [
+  "dynamic_prop",
+  "static_support",
+  "mechanism_without_hardware",
+  "visual_context_prop",
+] as const;
+export type AssetRole = (typeof ASSET_ROLES)[number];
+
+/** Recommended bundle size threshold (MB): soft WARN only, never hard FAIL */
+export const BUNDLE_RECOMMENDED_MAX_MB = 100.0;
 
 /** All 11 technology methods MUST be explicitly reported (adopted | not_adopted | not_applicable) */
 export const METHOD_KEYS: ReadonlyArray<readonly [string, string]> = [

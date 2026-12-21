@@ -44,7 +44,7 @@ function buildLeakyBundle(): AuditFileItem[] {
 
 export function AuditPanel({ incomingBundle }: AuditPanelProps) {
   const [assetName, setAssetName] = useState("cardboard-box-001-v0.2");
-  const [maxMb, setMaxMb] = useState(10.0);
+  const [maxMb, setMaxMb] = useState(100.0);
   const [files, setFiles] = useState<AuditFileItem[]>(CLEAN_BUNDLE);
   const [report, setReport] = useState<AuditReportResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -137,7 +137,7 @@ export function AuditPanel({ incomingBundle }: AuditPanelProps) {
             确定性资产包合规审计（Bundle Audit）
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            强制检查单版本 &le; 10 MB 体积红线、禁止 <code className="font-mono text-xs">.exr</code> 与超过 2 MB 的原始视频、核验必需多引擎产物，并扫描个人绝对路径、外链与敏感令牌泄露。
+            如实汇报单版本总大小与 Top-5 最大文件（建议 &le; 100 MB，仅作软提醒），禁止 <code className="font-mono text-xs">.exr</code> 与超过 2 MB 的原始视频、核验必需多引擎产物，并扫描个人绝对路径、外链与敏感令牌泄露。
           </p>
         </div>
 
@@ -213,14 +213,14 @@ export function AuditPanel({ incomingBundle }: AuditPanelProps) {
               <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-slate-900">资产包文件清单（{files.length}）</span>
                 <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                  <span>体积上限 (MB)：</span>
+                  <span>推荐体积 (MB)：</span>
                   <input
                     type="number"
-                    step="1"
+                    step="10"
                     min="1"
-                    max="100"
+                    max="1000"
                     value={maxMb}
-                    onChange={(e) => setMaxMb(Number(e.target.value) || 10)}
+                    onChange={(e) => setMaxMb(Number(e.target.value) || 100)}
                     className="w-16 rounded border border-slate-200 px-2 py-0.5 font-mono text-xs tabular-nums"
                   />
                 </label>

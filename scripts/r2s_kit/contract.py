@@ -14,6 +14,7 @@ CREATION_MODES: Tuple[str, ...] = (
     "forensic_catalog_anchored",
     "field_measured",
     "partner_spec_driven",
+    "ai_imagination_synthetic",
 )
 
 SOURCE_TAGS: Tuple[str, ...] = ("measured", "provided", "estimated", "assumed")
@@ -21,6 +22,15 @@ SOURCE_TAGS: Tuple[str, ...] = ("measured", "provided", "estimated", "assumed")
 TRACKS: Tuple[str, ...] = ("blind_then_reflect", "direct_with_dims", "blind_only")
 
 ASSET_MODES: Tuple[str, ...] = ("static_support", "dynamic_prop")
+
+ASSET_ROLES: Tuple[str, ...] = (
+    "dynamic_prop",
+    "static_support",
+    "mechanism_without_hardware",
+    "visual_context_prop",
+)
+
+BUNDLE_RECOMMENDED_MAX_MB: float = 100.0
 
 # All 11 technology methods MUST be explicitly reported (adopted | not_adopted | not_applicable)
 METHOD_KEYS: Tuple[Tuple[str, str], ...] = (

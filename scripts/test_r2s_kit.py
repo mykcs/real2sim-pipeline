@@ -2,12 +2,13 @@
 """Automated regression suite for real-to-sim-asset Skill v2.1.
 
 All temporary test artifacts are written strictly inside /tmp (never mutates repo).
-Runs 5 regression gates:
+Runs 6 regression gates:
   T1: sync_skill_contract.py --check (byte-exact lock + <=200 prose / <=450 total)
   T2: Lifting-desk backward compatibility (static_support + sag preflight + snapshot-blind/reflect/sync)
   T3: Dynamic compliant box (dynamic_prop + mj_solref + freejoint / PhysicsRigidBodyAPI)
   T4: Free-spinning roller & cross-engine collision override (passive_free + sphere/cylinder/capsule)
   T5: Full-repo privacy & desensitization scan
+  T6: v2.1 policy gates (<=100 MB soft WARN, >=6-char method rationale, ai_imagination_synthetic, verify_asset.py)
 
 When numpy / mujoco are installed locally (e.g. via uv), T2/T3/T4 automatically execute
 full exporters.py generation AND live MuJoCo 500 Hz physics gates. When numpy / mujoco are
@@ -32,6 +33,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from check_usd_physics_preflight import check_usda
 from r2s_kit.contract import (
     ASSET_MODES,
+    ASSET_ROLES,
+    BUNDLE_RECOMMENDED_MAX_MB,
+    CREATION_MODES,
     CollisionPrim,
     JointDef,
     MaterialDef,
@@ -395,6 +399,94 @@ def test_5_repo_privacy_scan() -> str:
     return f"PASS (scanned {len(targets)} public skill files, 0 leaks)"
 
 
+def test_6_v21_policy_and_verify_harness(tmp: Path) -> str:
+    # 1. Verify contract constants
+    assert "ai_imagination_synthetic" in CREATION_MODES
+    assert set(ASSET_ROLES) == {"dynamic_prop", "static_support", "mechanism_without_hardware", "visual_context_prop"}
+    assert BUNDLE_RECOMMENDED_MAX_MB == 100.0
+
+    # 2. Build a minimal valid synthetic asset version directory in /tmp
+    ver = tmp / "parcel-dispenser-001" / "versions" / "v0.1"
+    for sub in ("source", "models/usd", "models/mujoco", "models/glb", "previews", "evidence"):
+        (ver / sub).mkdir(parents=True, exist_ok=True)
+    (ver / "README.md").write_text("# parcel-dispenser-001 v0.1\n", encoding="utf-8")
+    (ver / "manifest.json").write_text(json.dumps({"asset_id": "parcel-dispenser-001", "version": "v0.1"}), encoding="utf-8")
+    (ver / "source/build_dispenser.py").write_text("# parametric builder\n", encoding="utf-8")
+    (ver / "source/spec.json").write_text(
+        json.dumps({"friction": {"sliding_mu": {"value": 0.45}}, "mass_inertia": {"body_masses_kg": {"base": 30.0}}}),
+        encoding="utf-8",
+    )
+    (ver / "models/usd/dispenser.usda").write_text(
+        '#usda 1.0\n(\n    defaultPrim = "ParcelDispenser"\n    metersPerUnit = 1\n    upAxis = "Z"\n)\n'
+        'def Xform "ParcelDispenser" {\n'
+        '    def Scope "PhysicsMaterials" {\n'
+        '        def Material "FramePhys" ( prepend apiSchemas = ["PhysicsMaterialAPI"] ) {\n'
+        '            float physics:staticFriction = 0.450\n'
+        '            float physics:dynamicFriction = 0.450\n'
+        '            float physics:restitution = 0.050\n'
+        '        }\n    }\n'
+        '    def Cube "col_base" ( prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"] ) {\n'
+        '        rel material:binding:physics = </ParcelDispenser/PhysicsMaterials/FramePhys>\n'
+        '    }\n}\n',
+        encoding="utf-8",
+    )
+    (ver / "models/mujoco/dispenser.xml").write_text('<mujoco model="dispenser"><worldbody/></mujoco>\n', encoding="utf-8")
+    (ver / "models/glb/dispenser.glb").write_bytes(b"glTF" + b"\x00" * 64)
+    (ver / "previews/front.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+
+    # 3. Audit with tiny --max-mb 0.0001 MUST return PASS (exit 0) with soft WARN (not hard FAIL)
+    audit_out = ver / "evidence/bundle_audit.json"
+    _run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/audit_asset_bundle.py"),
+            "--asset-dir",
+            str(ver),
+            "--max-mb",
+            "0.0001",
+            "--output",
+            str(audit_out),
+        ]
+    )
+    audit_rep = json.loads(audit_out.read_text(encoding="utf-8"))
+    assert audit_rep["status"] == "PASS", f"Over-recommendation size must be soft WARN, not FAIL: {audit_rep}"
+    assert audit_rep["checks"]["total_size"]["status"] == "WARN"
+    assert any(f["code"] == "total_size_exceeds_recommendation" and f["level"] == "WARN" for f in audit_rep["findings"])
+
+    # 4. Scorecard with ai_imagination_synthetic validates cleanly; lazy <6-char note fails sync
+    sc_data = json.loads((ROOT / "assets/provenance_scorecard.template.json").read_text(encoding="utf-8"))
+    sc_data["asset"]["asset_id"] = "parcel-dispenser-001"
+    sc_data["asset"]["source_class"] = "imagination"
+    sc_data["asset"]["creation_mode"] = "ai_imagination_synthetic"
+    sc_p = ver / "provenance_scorecard.json"
+    sc_p.write_text(json.dumps(sc_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    _run([sys.executable, str(ROOT / "scripts/render_delivery_card.py"), "--scorecard", str(sc_p), "--validate-only"])
+
+    # Test <6-char lazy rationale rejection
+    lazy_sc = json.loads(json.dumps(sc_data))
+    lazy_sc["methods"][0]["note"] = "未用"
+    sc_p.write_text(json.dumps(lazy_sc, ensure_ascii=False, indent=2), encoding="utf-8")
+    lazy_proc = _run([sys.executable, str(ROOT / "scripts/workflow_tools.py"), "sync", "--version-dir", str(ver)], expect_ok=False)
+    assert lazy_proc.returncode != 0, "workflow_tools sync must reject <6-char method rationale"
+
+    # Restore valid scorecard and run one-command verify_asset.py --skip-mujoco
+    sc_p.write_text(json.dumps(sc_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    _run([sys.executable, str(ROOT / "scripts/verify_asset.py"), "--help"])
+    _run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/verify_asset.py"),
+            "--version-dir",
+            str(ver),
+            "--mode",
+            "static_support",
+            "--skip-mujoco",
+        ]
+    )
+    assert (ver / "DELIVERY_CARD.md").exists(), "verify_asset.py did not render DELIVERY_CARD.md"
+    return "PASS (<=100 MB soft WARN, >=6-char rationale gate, ai_imagination_synthetic, verify_asset.py)"
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="r2s_v21_test_"))
     try:
@@ -405,6 +497,7 @@ def main() -> int:
             ("T3_dynamic_compliant_box", test_3_dynamic_compliant_box(tmp)),
             ("T4_free_roller_and_override", test_4_free_roller_and_cross_engine_override(tmp)),
             ("T5_repo_privacy_scan", test_5_repo_privacy_scan()),
+            ("T6_v21_policy_and_verify_harness", test_6_v21_policy_and_verify_harness(tmp)),
         ]
         for tid, msg in results:
             print(f"[OK] {tid}: {msg}")

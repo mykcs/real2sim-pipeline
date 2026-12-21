@@ -199,10 +199,10 @@ export function syncScorecard(
   }
   const missing = METHOD_KEYS.filter(([k]) => {
     const row = mMap.get(k);
-    return !row || !String(row.note ?? "").trim();
+    return !row || String(row.note ?? "").trim().length < 6;
   }).map(([k]) => k);
   if (missing.length > 0) {
-    errors.push(`SYNC_ERROR: methods[] missing or empty note for: ${JSON.stringify(missing)}`);
+    errors.push(`SYNC_ERROR: methods[] missing or too-brief (<6 chars) rationale note for: ${JSON.stringify(missing)}`);
     return { ok: false, errors };
   }
 

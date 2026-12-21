@@ -15,6 +15,7 @@ const ALLOWED_CREATION_MODE = new Set([
   "forensic_catalog_anchored",
   "field_measured",
   "partner_spec_driven",
+  "ai_imagination_synthetic",
 ]);
 
 export const CREATION_MODE_LABELS: Record<string, string> = {
@@ -22,6 +23,7 @@ export const CREATION_MODE_LABELS: Record<string, string> = {
   forensic_catalog_anchored: "侦探级型号/标准件反查锚定（forensic_catalog_anchored）",
   field_measured: "现场实测驱动（field_measured）",
   partner_spec_driven: "合作方规格驱动（partner_spec_driven）",
+  ai_imagination_synthetic: "无实物 AI 合成/想象建模（ai_imagination_synthetic）",
 };
 
 const ALLOWED_METHOD_STATUS = new Set(["adopted", "not_adopted", "not_applicable"]);

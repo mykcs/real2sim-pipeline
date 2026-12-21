@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from .contract import (
     ASSET_MODES,
+    ASSET_ROLES,
+    BUNDLE_RECOMMENDED_MAX_MB,
     CREATION_MODES,
     METHOD_KEYS,
     SOURCE_TAGS,
@@ -43,7 +45,8 @@ def __getattr__(name: str):
 
 
 __all__ = [
-    "ASSET_MODES", "CREATION_MODES", "METHOD_KEYS", "PUBLIC_API", "SOURCE_TAGS", "TRACKS", "USD_PREFLIGHT",
+    "ASSET_MODES", "ASSET_ROLES", "BUNDLE_RECOMMENDED_MAX_MB", "CREATION_MODES", "METHOD_KEYS", "PUBLIC_API",
+    "SOURCE_TAGS", "TRACKS", "USD_PREFLIGHT",
     "CollisionPrim", "JointDef", "MaterialDef", "MeshPart", "PhysicsMaterialDef", "RigidBodyDef",
     "sanitize_prim_name", "export_glb", "export_mujoco", "export_usda",
     "generate_matte_png", "make_box", "make_capsule", "make_cylinder", "make_prism_xz",

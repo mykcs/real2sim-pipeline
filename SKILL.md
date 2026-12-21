@@ -1,89 +1,72 @@
 ---
 name: real-to-sim-asset
-description: Build physics-reliable (G2/P2) Real-to-Sim digital twin assets (OpenUSD + MuJoCo + GLB + transparent delivery card) from capture videos, with single-file Cloud Brain entry, guided blind-then-reflect workflow, and mandatory dual-engine verification (MuJoCo + native Isaac Sim PhysX).
+description: Use when creating or upgrading physics-reliable (G2/P2) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation. Do NOT use for general 3D art rendering or unrelated coding tasks.
 ---
 
 # Real-to-Sim Asset Skill (v2.1 · `/no-prose`)
 
 Cloud Brain Entry (SINGLE FILE): **read ONLY this `SKILL.md`**.
-All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas are embedded in the auto-synced fenced block at the bottom of this file via `scripts/sync_skill_contract.py` — no second URL is required. All quality rules are enforced by scripts, not prose.
+All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas are embedded in the auto-synced fenced block at the bottom via `scripts/sync_skill_contract.py` — no second URL is required. All quality rules are enforced by scripts, not prose.
 
 ## 1. Guided 5-Step Workflow (`S0 → S4`)
 
-Always announce the current step in plain language before acting. Never overwhelm non-expert users with jargon.
+Always announce the current step in plain Chinese before acting. **Protect non-expert data-collection students from jargon**: explain `RL DR` as "物理世界的数据增强（Data Augmentation）" and never dump raw English enum names when asking questions.
 
-- **`S0_INTAKE` (Ask for Video, Asset Identity, Track & Mode)**
-  - If no video is provided yet, ask in one plain sentence: *"请先发给我物体的环拍视频！"*
-  - Once video is received, concisely confirm **two items**:
-    1. **新建还是升级既有资产**：确认是全新物理对象（分配新 ID `lowercase-kebab-001`），还是升级仓库已有旧资产（请提供既有资产 ID，如 `cardboard-box-001`；同物体递增版本 `v0.2`，严禁覆盖 `v0.1`）。
-    2. **工作路径（Track）与资产物理模式（Mode）**：
-       - **Track 1 (`blind_then_reflect`, default for benchmarking)**：先纯凭视频盲推初版 → 出初版多视角预览图 → 再核对实测尺寸并联动修正。
-       - **Track 2 (`direct_with_dims`)**：视频与实测尺寸一起提供，一步直出。
-       - **Track 3 (`blind_only`)**：暂无实测尺寸，诚实标注 `blind_video_inference` + 宽 RL DR 区间。
-       - **资产模式 (`ASSET_MODES`)**：`static_support`（桌/货架/笼车等承重支撑体）vs `dynamic_prop`（瓦楞纸箱/框架布箱等可搬运动态物体）。
+- **`S0_INTAKE` (先判定物体角色与有无实物，再自然分流)**
+  1. **确认新旧**：是全新物体（分配 `lowercase-kebab-001`），还是升级仓库已有资产（递增版本 `v0.2`，旧版本只读严禁覆盖）。
+  2. **先分物体类别（`ASSET_ROLES`，AI 可直接判断并请同学点头确认）**：
+     - **`dynamic_prop`（强交互动态物体）**：纸箱、框架布箱等机器人直接抓/搬/堆的物体。
+     - **`static_support`（静态/半动承重交互体）**：升降桌、货架、笼车（含自由门）、带滚轮流利条。
+     - **`mechanism_without_hardware`（无实物大型分拣/动态机构）**：厂家未送到实验室、无法拍视频的设备（如带滚轴流利条分拣台、持续吐出带初速度快递的分拣机）→ **不索要视频**，直接走网上侦探查厂家图纸/规格（`forensic_catalog_anchored`）或 AI 合理推演（`ai_imagination_synthetic` + `source_class="imagination"`）。
+     - **`visual_context_prop`（纯视觉/环境烘托件）**：为真机或 VLA 启动顺手做的实验室背景物 → 走 `ai_imagination_synthetic` / `incidental`，不强求精密物理实测。
+  3. **按有无实物自然走后续（不再让新手面对复杂 Track 菜单）**：
+     - **有实物（第 1/2 类）**：先用一句大白话要环拍视频（*"请先发给我物体的环拍视频！"*），顺附 **20 秒拍摄贴士**：绕物体水平拍一圈 + 俯拍顶面 + 特写拍门/滚轮等可动处，可放尺子/水瓶作参照，尽量避开无关人脸和敏感屏幕。收到视频后自然问一句：“手头有卷尺量好的尺寸吗？”（有 → `direct_with_dims` 一步直出；没有 → 默认 `blind_then_reflect` 先盲猜出图再核对，或 `blind_only` 纯视频估算）。
+     - **无实物（第 3/4 类）**：跳过拍视频，直接基于厂家图纸或合理想象进入 `S1_DRAFT`。
 
-- **`S1_DRAFT` (Video Forensics + Minimal Code Generation + Preview Gate)**
-  - Write `source/spec.json` (every dimension/mass/friction tagged `measured|provided|estimated|assumed`; unverified load capacity e.g. `50-60 kg` MUST be tagged `assumed` + `"未验证假设"`).
-  - **Track 1 盲猜基线必存**：必须同时落盘一份只读盲猜基线 `source/spec_blind.json`（或由本地执行 `python3 scripts/workflow_tools.py snapshot-blind --spec <ver>/source/spec.json`），防止 `S2_REFLECT` 丢基线。
-  - Write `source/build_<asset>.py` (~100–150 lines) importing `scripts/r2s_kit/exporters.py` (`PUBLIC_API` listed in §4). Do NOT overwrite existing repo-level `manifest.json` during geometry rebuilds.
-  - **v2.1 通用物理建模规则（消除升降桌过拟合）**：
-    - **自由被动关节**（笼车门铰链、流利条滚轮）：使用 `JointDef.passive_free(...)`（无高刚度驱动、不焊死；滚轮无限旋转传 `limits=None`）。
-    - **跨引擎碰撞差异**（如流利条滚轮在 MuJoCo 用 `sphere`、OpenUSD 用 `cylinder`）：通过 `CollisionPrim.engine_override`（`"mujoco_only"` / `"usd_only"`）精确声明，并在 `DELIVERY_CARD.md` 如实披露。
-    - **柔顺 / 易形变布箱**（框架布箱等 `dynamic_prop`）：通过 `PhysicsMaterialDef(mj_solref=..., mj_solimp=...)` 配合 RL DR 区间实现柔顺刚体代理，并在交付卡诚实披露非大形变布料仿真。
-  - Write `provenance_scorecard.json` matching `assets/provenance_scorecard.template.json` (ALL 11 `methods[]` with explicit adopted/skipped reasons — enforced by `workflow_tools.py sync`).
-  - **Explicit user report + mandatory `HANDOFF_TO_LOCAL` preview gate**: state current step, summarize methods adopted vs skipped, list top 3–5 dimensions to measure, and **end `S1_DRAFT` with a `HANDOFF_TO_LOCAL` block** instructing the local agent to run `build_<asset>.py` + `render_mujoco_studio` in `/tmp/` sandbox. **Inspect draft multi-view preview renders BEFORE advancing** (Track 1 → `S2_REFLECT`; Track 2 `direct_with_dims` & Track 3 `blind_only` skip `S2_REFLECT` → `S3_VERIFY`).
+- **`S1_DRAFT` (两类指标分级 + 透明技术选型 + 初版预览把关)**
+  - **强弱两类指标明确区分（避免同学拿游标卡尺纠结细节）**：
+    - **强交互关键指标**（写入 `spec.json` 并标 `source ∈ SOURCE_TAGS`）：外廓长宽高、主要操作/支承面高度、空载/满载质量、可动关节行程或出料初速度、**表面摩擦**（重要但不便实测时，必须标 `assumed` 并写清怎么沟通选定标称先验 + `RL DR` 区间兜底）；未验证承重（如 `50-60 kg`）必标 `assumed` + `"未验证假设"`。
+    - **非关键细节**（直接告知同学不必测量）：拼接倒角、焊缝、Logo 贴纸，以及具身任务中机器人看不见也不交互处的轻微静态穿模。
+  - **技术与 3D 重建选型透明披露**：在 `provenance_scorecard.json` 填全全部 11 项 `methods[]`（脚本强检每项理由 `>= 6` 字），向用户用大白话讲明**用了什么技术（如纯 Python 参数化 CAD）、明确没用什么（如拒绝杂乱的 3D 点云/3DGS 或不必要的重型 Blender）以及为什么**。
+  - **基线与脚本**：`blind_then_reflect` 路线必存盲猜原稿 `source/spec_blind.json`（`workflow_tools.py snapshot-blind --spec <ver>/source/spec.json`）；写 `source/build_<asset>.py`（~100–150 行，调用 §4 `PUBLIC_API`，勿覆盖仓库级 `manifest.json`）。
+  - **v2.1 通用物理规则**：自由门铰链/无限滚轮用 `JointDef.passive_free(...)`（滚轮 `limits=None`）；跨引擎碰撞差异（如滚轮 MuJoCo `sphere` vs USD `cylinder`）用 `CollisionPrim.engine_override`；柔顺布箱用 `PhysicsMaterialDef(mj_solref=..., mj_solimp=...)` 并在交付卡声明非大形变布料仿真。
+  - **极简大白话汇报 + `HANDOFF_TO_LOCAL`**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”，并告诉不懂命令行的同学：“下面这段命令交给本地 AI 助手复制执行即可，不用自己手敲”。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）。
 
-- **`S2_REFLECT` (Measurement Reveal & Cascade Correction — Track 1 Only)**
-  - Only after inspecting S1 draft preview renders, remind the user: *"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
-  - Run:
-    ```bash
-    python3 scripts/workflow_tools.py reflect \
-      --old-spec <ver>/source/spec_blind.json \
-      --new-spec <ver>/source/spec.json \
-      --scorecard <ver>/provenance_scorecard.json
-    ```
-  - Apply cascade fixes (support height, overlap, joint limits, COM, camera targets), rebuild via `HANDOFF_TO_LOCAL`, and **re-render + inspect updated preview renders before entering `S3_VERIFY`**.
+- **`S2_REFLECT` (拿卷尺核对 & 联动改模 — 仅盲猜核对路线)**
+  - 看完初版图后提醒同学：*"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
+  - 运行 `python3 scripts/workflow_tools.py reflect --old-spec <ver>/source/spec_blind.json --new-spec <ver>/source/spec.json --scorecard <ver>/provenance_scorecard.json`，联动修正高度/重叠/关节/质心/相机并重建，**重拍并检查更新后的预览图再进 `S3_VERIFY`**。
 
-- **`S3_VERIFY` (Mandatory Dual-Engine Physics Gates + Dual-Mode Commands)**
-  - **Both MuJoCo AND Native Isaac Sim PhysX are MANDATORY** for graduation. Select `<mode>` ∈ `{static_support, dynamic_prop}`:
-    - **`--mode static_support`**（桌/架/笼车）：静置 3 s 漂移 + `2.2 kg` 顶载稳定；预检仅对带驱动/自锁的竖直 `prismatic` 关节做重力下沉（`≤ 1.0 mm`）检查，放行无驱动的 `passive_free` 自由铰链/滚轮。
-    - **`--mode dynamic_prop`**（纸箱/框架布箱）：静置 3 s + `0.15 m` 自由跌落稳停 + 侧推滑停 + 双箱堆叠；预检校核 `mass > 0`、合法 Prim 名、有效碰撞体与摩擦一致性。
-  - Path convention: v2.1 assets output OpenUSD to `<ver>/models/usd/<name>.usda` (legacy `<ver>/models/isaac/<name>.usda` remains 100% compatible with preflight & bundle audit).
-  - Local sandbox execution (local agent auto-fixes mechanical venv/compiler errors up to 3 retries):
-    1. `python3 scripts/check_usd_physics_preflight.py --usd <ver>/models/usd/<name>.usda --spec <ver>/source/spec.json --builder <ver>/source/build_<name>.py --mode <mode>`
-    2. `python3 scripts/run_physics_gate.py --mjcf <ver>/models/mujoco/<name>.xml --mode <mode> --output <ver>/evidence/physics_selfcheck.json`
-    3. `python3 scripts/audit_asset_bundle.py --asset-dir <ver> --output <ver>/evidence/audit_bundle.json`
-    4. `python3 scripts/workflow_tools.py sync --version-dir <ver>`
-    5. `python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md`
-  - **Two-tier graduation & GPU Isaac Sim PhysX handoff**:
-    - MuJoCo PASS + Isaac `NOT_RUN` → local preview ONLY; delivery card stamps **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**.
-    - GPU server runs native Isaac Sim PhysX verification (`dt=0.002 s`, `1500` steps, `UsdPhysicsMaterial` parity; `--mode static_support` checks static + articulated with `2.2 kg` top load, `--mode dynamic_prop` checks `0.15 m` drop settle + lateral push slide-stop) and emits JSON report(s), then sanitize & re-sync:
+- **`S3_VERIFY` (一键本地总闸 + 双引擎必考规则)**
+  - **MuJoCo 与原生 Isaac Sim PhysX 均为正式完工必考项**。按 `<mode>` ∈ `{static_support, dynamic_prop}`（USD 默认放 `<ver>/models/usd/`，兼容旧 `<ver>/models/isaac/`）：
+    - **推荐一键总闸**（一步串跑预检 → MuJoCo 500 Hz → 资产包审计 → Scorecard 同步 → 渲染体检卡）：
+      `python3 scripts/verify_asset.py --version-dir <ver> --mode <mode>`
+      *(亦支持单步执行 `check_usd_physics_preflight.py`、`run_physics_gate.py`、`audit_asset_bundle.py`、`workflow_tools.py sync`、`render_delivery_card.py`。)*
+  - **无 GPU 采集同学安抚与双档盖章**：
+    - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。明确告知采集同学：本地通关即完成 90% 采集建模工作，可先交草稿包给 GPU 负责同学补跑最后一关，不必焦虑。
+    - GPU 服务器跑完原生 Isaac Sim PhysX（`dt=0.002 s`，`1500` 步，`UsdPhysicsMaterial` 校验；`static_support` 测 `2.2 kg` 顶载，`dynamic_prop` 测 `0.15 m` 跌落 + 侧推滑停）后执行：
       ```bash
-      python3 scripts/workflow_tools.py sanitize-isaac \
-        --static <isaac_static.json> \
-        --articulated <isaac_articulated.json> \
-        --output <ver>/evidence/isaac_physx_selfcheck.json
+      python3 scripts/workflow_tools.py sanitize-isaac --static <isaac_static.json> --articulated <isaac_articulated.json> --output <ver>/evidence/isaac_physx_selfcheck.json
       python3 scripts/workflow_tools.py sync --version-dir <ver>
       python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md
       ```
-      *(For non-articulated `dynamic_prop`, pass the single dynamic PhysX report to both `--static` and `--articulated`.)* Both PASS → stamps **`✅ 双引擎全通关完工`**.
+      *(非关节 `dynamic_prop` 将同一份报告同时传给 `--static` 和 `--articulated`。)* 双 PASS → 盖章 **`✅ 双引擎全通关完工`**。
 
-- **`S4_DELIVER` (30-Second Human Review, Repo Landing & Contract Sync)**
-  - Present 3–4 multi-view renders + `DELIVERY_CARD.md`.
-  - After human approval, land verified bundle into target asset repo (never mutate archived versions, never commit raw videos / `.exr` / personal paths / private tokens, total bundle `<= 10 MB`).
-  - **Skill 仓库维护铁律**：任何改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后，必须运行 `python3 scripts/sync_skill_contract.py --write` 并通过 `python3 scripts/sync_skill_contract.py --check`（校验围栏区逐字节一致、围栏外正文 `<= 200` 行且全文件 `<= 450` 行）。
+- **`S4_DELIVER` (30 秒人工终审 + 4 行大白话交作业清单)**
+  - 展示 3~4 张多视角图 + `DELIVERY_CARD.md`，并给出 **4 行大白话交作业清单**（严禁硬编码私有仓库名或本机路径）：
+    1. **交什么**：把整个版本文件夹提交到团队指定的目标资产仓库，**如实汇报总大小**（建议 `<= 100 MB`，超限仅作软提醒、不作硬阻断）；
+    2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
+    3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
+    4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
+  - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
 ## 2. Split-Brain Handoff Rule (Cloud Brain ↔ Local Executor)
+- Cloud Brain MUST end every execution turn with one copy-pasteable `HANDOFF_TO_LOCAL` block + at most 4 image paths to return, and MUST NEVER fabricate physics results (`NOT_RUN` stays `NOT_RUN`).
+- Local Executor handles mechanical fixes (`uv`/venv, `py_compile`, file copying) autonomously (up to 3 retries) and returns concise JSON/logs + renders.
 
-When Cloud Brain has no local shell:
-- Cloud Brain MUST end every execution turn with a single copy-pasteable `HANDOFF_TO_LOCAL` block + at most 4 image paths to return.
-- Cloud Brain MUST NEVER fabricate physics results; unexecuted checks remain `NOT_RUN`.
-- Local Executor handles mechanical fixes (venv/`uv` selection, `py_compile`, file copying) autonomously and returns concise JSON/logs + renders.
-
-## 3. References
-- `references/gp-standards-and-gates.md` (G0–G3 / P0–P3 definitions)
-- `references/friction-and-dr-priors.md` (material friction & RL DR intervals)
-- `references/tech-radar.md` (modeling backends & trade-offs)
+## 3. Conditional References (Load Only When Needed)
+- Read `references/gp-standards-and-gates.md` ONLY when calibrating G0–G3 / P0–P3 grade boundaries.
+- Read `references/friction-and-dr-priors.md` ONLY when choosing nominal unmeasured friction values or `RL DR` ranges.
+- Read `references/tech-radar.md` ONLY when justifying why a geometry backend (Python CAD vs Sculta vs Blender vs 3DGS) was chosen or rejected.
 
 ## 4. Embedded v2.1 Contract & Exporter Signatures (Auto-Synced)
 
@@ -92,10 +75,12 @@ When Cloud Brain has no local shell:
 
 ### 4.1 Core Constants (`scripts/r2s_kit/contract.py`)
 ```python
-CREATION_MODES = ('blind_video_inference', 'forensic_catalog_anchored', 'field_measured', 'partner_spec_driven')
-TRACKS = ('blind_then_reflect', 'direct_with_dims', 'blind_only')
+CREATION_MODES = ('blind_video_inference', 'forensic_catalog_anchored', 'field_measured', 'partner_spec_driven', 'ai_imagination_synthetic')
+ASSET_ROLES = ('dynamic_prop', 'static_support', 'mechanism_without_hardware', 'visual_context_prop')
 ASSET_MODES = ('static_support', 'dynamic_prop')
+TRACKS = ('blind_then_reflect', 'direct_with_dims', 'blind_only')
 SOURCE_TAGS = ('measured', 'provided', 'estimated', 'assumed')
+BUNDLE_RECOMMENDED_MAX_MB = 100.0  # soft WARN only; always report total_mb
 USD_PREFLIGHT = {'max_gravity_sag_m': 0.001, 'test_load_kg': 2.2, 'gravity_mps2': 9.81, 'friction_tol': 0.005, 'prim_name_regex': '^[A-Za-z_][A-Za-z0-9_]*$'}
 METHOD_KEYS_11 = ('video_frame_extraction', 'forensic_model_or_standard_part_inference', 'geometry_pure_python_cad', 'geometry_sculta', 'geometry_headless_blender', 'geometry_3d_scan_or_3dgs', 'surface_pbr_texture', 'analytic_collision_separation', 'compliant_deformable_contact_approximation', 'mujoco_physics_gate', 'isaac_native_physx')
 ```

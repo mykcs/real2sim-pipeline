@@ -1,37 +1,42 @@
 # real-to-sim-asset
 
-Real-to-Sim Asset Skill v2.1 (`/no-prose` single-file Cloud Brain entry) for producing reproducible G2/P2 simulation assets (OpenUSD + MuJoCo MJCF + GLB + transparent delivery card) across `static_support` (tables, racks, cage doors, flow-rack rollers) and `dynamic_prop` (cardboard boxes, compliant frame fabric boxes), with a guided blind-then-reflect workflow and mandatory dual-engine verification (MuJoCo + native Isaac Sim PhysX).
+Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
 
-## Cloud-brain entry (single file)
+全面兼容 **`static_support`**（升降桌、货架、笼车自由门、流利条滚轮）与 **`dynamic_prop`**（瓦楞纸箱、柔顺框架布箱）两大物理模式，内置“盲推 → 预览 → 实测反思修正”引导工作流，以及 **MuJoCo + 原生 Isaac Sim PhysX** 双引擎必考门禁。
 
-- [SKILL.md](./SKILL.md) — guided `S0–S4` workflow, split-brain handoff, hard commands, AND auto-synced §4 contract block (all 6 Dataclasses, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas locked via `sync_skill_contract.py`)
+## 云端大脑单链接入口（只读 1 个文件）
 
-## Toolkit and scripts
+- [SKILL.md](./SKILL.md) — 完整 `S0–S4` 五步引导工作流、云端↔本地交接规范、执行命令，以及由 `sync_skill_contract.py` 自动锁定的第 4 节代码契约（全部 6 个 Dataclass、`exporters.py` `PUBLIC_API` 精确签名、双 JSON 骨架）
 
-- [scripts/r2s_kit/contract.py](./scripts/r2s_kit/contract.py) — typed schemas (`ASSET_MODES`, `CollisionPrim` sphere/capsule & `engine_override`, `PhysicsMaterialDef` compliant/rolling fields, `JointDef.passive_free`), method disclosure keys and USD preflight thresholds
-- [scripts/r2s_kit/exporters.py](./scripts/r2s_kit/exporters.py) — reusable NumPy geometry builders (`make_box`, `make_cylinder`, `make_sphere`, `make_capsule`, `make_rounded_rect_prism`, `make_prism_xz`) and OpenUSD/MJCF/GLB/PNG exporters
-- [scripts/sync_skill_contract.py](./scripts/sync_skill_contract.py) — deterministic `--write` / `--check` syncer that locks `SKILL.md` §4 against live Python contracts and templates (`<= 200` prose lines, `<= 450` total lines)
-- [scripts/check_usd_physics_preflight.py](./scripts/check_usd_physics_preflight.py) — fast static USD checks (`--mode auto|static_support|dynamic_prop`, prim names, inertia, physics materials, friction parity, vertical driven prismatic gravity sag, `passive_free` allowance, `usdchecker`)
-- [scripts/run_physics_gate.py](./scripts/run_physics_gate.py) — deterministic MuJoCo 500 Hz `static_support` & `dynamic_prop` probes
-- [scripts/audit_asset_bundle.py](./scripts/audit_asset_bundle.py) — bundle size, required artifacts, forbidden files and privacy scan
-- [scripts/workflow_tools.py](./scripts/workflow_tools.py) — `snapshot-blind`, `reflect`, `sanitize-isaac`, `sync`, and `status` badge
-- [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — validates the scorecard and renders `DELIVERY_CARD.md` with dual-engine status banner
-- [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 regression suite (contract sync, desk backward compat, dynamic compliant box, free roller + cross-engine collision override, full-repo privacy scan)
-- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — legacy v2.0 compatibility self-test
+## Python 工具链与脚本（唯一权威源）
 
-## References, templates and evals
+- [scripts/r2s_kit/contract.py](./scripts/r2s_kit/contract.py) — 类型契约定义（`ASSET_MODES`、`CollisionPrim` 的 `sphere`/`capsule` 与 `engine_override`、`PhysicsMaterialDef` 柔顺/滚阻参数、`JointDef.passive_free`、11 项方法披露键、USD 预检阈值）
+- [scripts/r2s_kit/exporters.py](./scripts/r2s_kit/exporters.py) — 纯 Python + NumPy 参数化建模原语（`make_box`、`make_cylinder`、`make_sphere`、`make_capsule`、`make_rounded_rect_prism`、`make_prism_xz`）与 `OpenUSD` / `MJCF` / `GLB` / `PNG` 导出器
+- [scripts/sync_skill_contract.py](./scripts/sync_skill_contract.py) — 零时间戳防漂移同步脚本（`--write` / `--check`），锁定 `SKILL.md` 第 4 节与 Python 源码/模板逐字节一致（围栏外正文 `<= 200` 行，全文 `<= 450` 行）
+- [scripts/check_usd_physics_preflight.py](./scripts/check_usd_physics_preflight.py) — 本地快速 `OpenUSD` 物理预检（支持 `--mode auto|static_support|dynamic_prop`，校核 Prim 命名、惯量配对、物理材质绑定、摩擦一致性、竖直驱动 `prismatic` 重力下沉，放行 `passive_free` 自由关节，并按需调用 `usdchecker`）
+- [scripts/run_physics_gate.py](./scripts/run_physics_gate.py) — `MuJoCo` 500 Hz（`dt=0.002 s`）确定性物理体检（含 `static_support` 静置/顶载与 `dynamic_prop` 静置/跌落/侧推/双箱堆叠）
+- [scripts/verify_asset.py](./scripts/verify_asset.py) — 一键本地体检总闸（串联预检 → `MuJoCo` 500 Hz → 资产包审计 → Scorecard 同步 → 渲染 `DELIVERY_CARD.md`）
+- [scripts/audit_asset_bundle.py](./scripts/audit_asset_bundle.py) — 如实汇报资产包总大小（建议 `<= 100 MB`，超限仅作软提醒 `WARN`）、核验必需产物、禁用文件（`.exr` / 大视频）与隐私泄露扫描
+- [scripts/workflow_tools.py](./scripts/workflow_tools.py) — `snapshot-blind`（盲猜基线保护）、`reflect`（偏差核算与联动清单）、`sanitize-isaac`（Isaac 证据脱敏合并）、`sync` 与状态徽章
+- [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — 校验 `provenance_scorecard.json` 并渲染带双引擎完工状态的 `DELIVERY_CARD.md`
+- [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 五项自动化回归测试（契约同步、升降桌向后兼容、动态柔顺布箱、自由滚轮与跨引擎碰撞覆盖、全仓隐私扫描）
+- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — v2.0 向后兼容自检脚本
 
-- [AGENTS.md](./AGENTS.md) — repository rules for AI agents (Python Skill vs companion web workbench boundaries)
-- [references/](./references) — G0–G3/P0–P3 definitions, friction & domain-randomization priors, modeling backend trade-offs
-- [assets/](./assets) — `spec.template.json` and `provenance_scorecard.template.json`
-- [evals/evals.json](./evals/evals.json) — evaluation cases
-- [隐私与权限.md](./隐私与权限.md) — public content boundaries and contribution rules
+## 规范文档、模板与评测
 
-## Companion web workbench (intentional root files)
+- [AGENTS.md](./AGENTS.md) — 给所有 AI Agent 的仓库协作边界说明（Python Skill 与伴生网页工作台的分工规则）
+- [references/](./references) — `G0–G3` / `P0–P3` 分级标准、材质摩擦与 `RL DR` 先验区间、建模后端选型雷达
+- [assets/](./assets) — `spec.template.json` 与 `provenance_scorecard.template.json` 模板
+- [evals/evals.json](./evals/evals.json) — 评测用例集
+- [隐私与权限.md](./隐私与权限.md) — 公开内容边界与隐私脱敏红线
 
-The root directory intentionally keeps 8 frontend/server entries (`src/`, `server.ts`, `package.json`, `vite.config.ts`, `index.html`, `tsconfig.json`, `bun.lock`, `metadata.json`) so this repository can be opened, edited, and previewed directly in AI Studio Build. They do **not** affect the pure-Python Skill runtime; `SKILL.md` + `scripts/` remain the single source of truth for asset generation and dual-engine physics verification. Do not delete or move these files into a subfolder if AI Studio Build sync is still used.
+## 伴生 Web 工作台（有意保留在根目录）
 
-## Quick verification
+根目录有意保留了 8 个前端与服务文件（`src/`、`server.ts`、`package.json`、`vite.config.ts`、`index.html`、`tsconfig.json`、`bun.lock`、`metadata.json`），方便本仓库直接在 **AI Studio Build** 中打开、开发和实时预览。
+
+这些文件**不会影响**纯 Python Skill 的运行；资产建模与物理体检的唯一权威源始终是 `SKILL.md` + `scripts/`。如果仍在使用 AI Studio Build 进行开发同步，请**不要删除或将这 8 个文件挪入子目录**。
+
+## 快速验证
 
 ```bash
 python3 -m py_compile scripts/r2s_kit/*.py scripts/*.py
@@ -39,4 +44,4 @@ python3 scripts/sync_skill_contract.py --check
 python3 scripts/test_r2s_kit.py
 ```
 
-MuJoCo PASS without native Isaac Sim PhysX is visibly stamped as an unfinished draft; both engines PASS for graduation.
+说明：只通过 `MuJoCo` 而未跑原生 `Isaac Sim PhysX` 时，交付卡会明确盖章为「尚未完工（半成品草稿）」；双引擎全部 `PASS` 才算正式完工。

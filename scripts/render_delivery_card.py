@@ -31,12 +31,14 @@ ALLOWED_CREATION_MODE = {
     "forensic_catalog_anchored",
     "field_measured",
     "partner_spec_driven",
+    "ai_imagination_synthetic",
 }
 CREATION_MODE_LABELS = {
     "blind_video_inference": "视频盲推建模（blind_video_inference）",
     "forensic_catalog_anchored": "侦探级型号/标准件反查锚定（forensic_catalog_anchored）",
     "field_measured": "现场实测驱动（field_measured）",
     "partner_spec_driven": "合作方规格驱动（partner_spec_driven）",
+    "ai_imagination_synthetic": "AI 合理想象/推演生成（ai_imagination_synthetic）",
 }
 ALLOWED_METHOD_STATUS = {"adopted", "not_adopted", "not_applicable"}
 METHOD_SYMBOLS = {"adopted": "✅ 已采用", "not_adopted": "❌ 未采用", "not_applicable": "⏭️ 不适用"}

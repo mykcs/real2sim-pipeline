@@ -2,7 +2,7 @@
 """Deterministic bundle audit for a Real-to-Sim asset version directory.
 
 Checks:
-  1. Total size threshold (default <= 10.0 MB) and Top-5 largest files.
+  1. Total size report (recommended <= 100.0 MB as soft WARN, never hard FAIL) and Top-5 largest files.
   2. Forbidden files: any .exr FAIL; videos > 2.0 MB FAIL; tiny videos INFO.
   3. Required artifacts: README.md, manifest.json, USD, MJCF, portal geometry,
      preview image, and a reproducible generator script (.py, WARN if absent).
@@ -142,13 +142,13 @@ def audit_bundle(asset_dir: Path, max_mb: float) -> dict:
         }
         for p in largest
     ]
-    size_status = "PASS" if total_mb <= max_mb else "FAIL"
-    if size_status == "FAIL":
+    size_status = "PASS" if total_mb <= max_mb else "WARN"
+    if size_status == "WARN":
         add_finding(
             findings,
-            "FAIL",
-            "total_size_exceeds_limit",
-            f"资产版本总大小 {total_mb:.4f} MB 超过阈值 {max_mb:.4f} MB；请压缩贴图或移除大文件。",
+            "WARN",
+            "total_size_exceeds_recommendation",
+            f"资产版本总大小 {total_mb:.4f} MB 超过推荐值 {max_mb:.1f} MB（仅作建议提醒，不作为硬性阻断）；如无需大贴图可酌情精简。",
             total_mb=total_mb,
             max_mb=max_mb,
         )
@@ -362,7 +362,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Audit a Real-to-Sim asset version bundle for size, forbidden files, required artifacts, and privacy leaks."
     )
     parser.add_argument("--asset-dir", required=True, help="Asset version directory to audit")
-    parser.add_argument("--max-mb", type=float, default=10.0, help="Maximum allowed total bundle size in MB (default 10.0)")
+    parser.add_argument("--max-mb", type=float, default=100.0, help="Recommended total bundle size in MB (default 100.0, emits soft WARN if exceeded)")
     parser.add_argument("--output", "--out", default=None, help="Optional path to write the JSON report")
     return parser.parse_args(argv)
 

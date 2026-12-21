@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { auditVirtualBundle, type VirtualBundleFile } from "./src/lib/audit.ts";
-import { ASSET_MODES, CREATION_MODES, METHOD_KEYS, SOURCE_TAGS, TRACKS, USD_PREFLIGHT } from "./src/lib/contract.ts";
+import { ASSET_MODES, ASSET_ROLES, BUNDLE_RECOMMENDED_MAX_MB, CREATION_MODES, METHOD_KEYS, SOURCE_TAGS, TRACKS, USD_PREFLIGHT } from "./src/lib/contract.ts";
 import { renderDeliveryCard, validateScorecard } from "./src/lib/deliveryCard.ts";
 import { buildPresetAsset, type ParametricExportConfig } from "./src/lib/exporters.ts";
 import { checkUsda } from "./src/lib/preflight.ts";
@@ -62,6 +62,8 @@ function buildBootstrapPayload() {
 
   const references = [
     { id: "skill", title: "SKILL.md (v2.1 单链接入口)", filename: "SKILL.md", content: safeReadText("SKILL.md") },
+    { id: "agents", title: "AGENTS.md (AI 协作边界规则)", filename: "AGENTS.md", content: safeReadText("AGENTS.md") },
+    { id: "readme", title: "README.md (仓库中文总览)", filename: "README.md", content: safeReadText("README.md") },
     {
       id: "gp-standards",
       title: "G/P 分级与门禁标准",
@@ -94,6 +96,8 @@ function buildBootstrapPayload() {
       sourceTags: SOURCE_TAGS,
       tracks: TRACKS,
       assetModes: ASSET_MODES,
+      assetRoles: ASSET_ROLES,
+      bundleRecommendedMaxMb: BUNDLE_RECOMMENDED_MAX_MB,
       methodKeys: METHOD_KEYS,
       usdPreflight: {
         max_gravity_sag_m: USD_PREFLIGHT.max_gravity_sag_m,
@@ -243,7 +247,7 @@ async function createServer() {
       const report = auditVirtualBundle(
         typeof assetName === "string" ? assetName : "v0.1",
         files as VirtualBundleFile[],
-        typeof maxMb === "number" && maxMb > 0 ? maxMb : 10.0,
+        typeof maxMb === "number" && maxMb > 0 ? maxMb : BUNDLE_RECOMMENDED_MAX_MB,
       );
       res.json(report);
     } catch (err) {

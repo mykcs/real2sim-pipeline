@@ -63,7 +63,7 @@ function mbOf(sizeBytes: number): number {
 export function auditVirtualBundle(
   assetName: string,
   inputFiles: VirtualBundleFile[],
-  maxMb = 10.0,
+  maxMb = 100.0,
 ) {
   const files = [...inputFiles]
     .map((f) => {
@@ -81,18 +81,18 @@ export function auditVirtualBundle(
   const totalBytes = files.reduce((acc, f) => acc + f.sizeBytes, 0);
   const totalMb = mbOf(totalBytes);
 
-  // 1. Total size & Top-5 largest
+  // 1. Total size & Top-5 largest (soft recommendation <= 100 MB, never hard FAIL)
   const largestFiles = [...files]
     .sort((a, b) => b.sizeBytes - a.sizeBytes || a.path.localeCompare(b.path))
     .slice(0, 5)
     .map((f) => ({ path: f.path, bytes: f.sizeBytes, mb: mbOf(f.sizeBytes) }));
 
-  const sizeStatus = totalMb <= maxMb ? "PASS" : "FAIL";
-  if (sizeStatus === "FAIL") {
+  const sizeStatus = totalMb <= maxMb ? "PASS" : "WARN";
+  if (sizeStatus === "WARN") {
     findings.push({
-      level: "FAIL",
-      code: "total_size_exceeds_limit",
-      message: `资产版本总大小 ${totalMb.toFixed(4)} MB 超过阈值 ${maxMb.toFixed(4)} MB；请压缩贴图或移除大文件。`,
+      level: "WARN",
+      code: "total_size_exceeds_recommendation",
+      message: `资产版本总大小 ${totalMb.toFixed(4)} MB 超过建议值 ${maxMb.toFixed(4)} MB（仅作软提醒，不阻断审计；可按需检查贴图或大文件）。`,
       total_mb: totalMb,
       max_mb: maxMb,
     });
