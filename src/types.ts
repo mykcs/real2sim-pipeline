@@ -26,6 +26,10 @@ export interface SkillContractMeta {
   lineCount: number;
   maxLines: number;
   withinLimit: boolean;
+  proseLineCount: number;
+  maxProseLines: number;
+  proseWithinLimit: boolean;
+  fenceLineCount: number;
   hasContractFence: boolean;
   singleFileEntry: boolean;
 }

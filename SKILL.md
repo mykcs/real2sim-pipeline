@@ -61,7 +61,7 @@ Always announce the current step in plain language before acting. Never overwhel
 - **`S4_DELIVER` (30-Second Human Review, Repo Landing & Contract Sync)**
   - Present 3–4 multi-view renders + `DELIVERY_CARD.md`.
   - After human approval, land verified bundle into target asset repo (never mutate archived versions, never commit raw videos / `.exr` / personal paths / private tokens, total bundle `<= 10 MB`).
-  - **Skill 仓库维护铁律**：任何改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后，必须运行 `python3 scripts/sync_skill_contract.py --write` 并通过 `python3 scripts/sync_skill_contract.py --check`（校验围栏区逐字节一致且 `SKILL.md <= 450` 行）。
+  - **Skill 仓库维护铁律**：任何改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后，必须运行 `python3 scripts/sync_skill_contract.py --write` 并通过 `python3 scripts/sync_skill_contract.py --check`（校验围栏区逐字节一致、围栏外正文 `<= 200` 行且全文件 `<= 450` 行）。
 
 ## 2. Split-Brain Handoff Rule (Cloud Brain ↔ Local Executor)
 

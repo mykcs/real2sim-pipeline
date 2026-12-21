@@ -31,14 +31,21 @@ export function inspectSkillContractMeta(workspaceRoot: string) {
   const content = fs.existsSync(skillPath) ? fs.readFileSync(skillPath, "utf-8") : "";
   const lines = content ? content.split(/\r?\n/) : [];
   const lineCount = lines.length;
-  const hasBegin = content.includes("<!-- BEGIN:AUTO_CONTRACT -->");
-  const hasEnd = content.includes("<!-- END:AUTO_CONTRACT -->");
+  const beginIdx = lines.findIndex((l) => l.includes("<!-- BEGIN:AUTO_CONTRACT -->"));
+  const endIdx = lines.findIndex((l) => l.includes("<!-- END:AUTO_CONTRACT -->"));
+  const hasContractFence = beginIdx >= 0 && endIdx > beginIdx;
+  const fenceLineCount = hasContractFence ? endIdx - beginIdx + 1 : 0;
+  const proseLineCount = hasContractFence ? lineCount - fenceLineCount : lineCount;
   const singleFileEntry = content.includes("Cloud Brain Entry (SINGLE FILE)");
   return {
     lineCount,
     maxLines: 450,
     withinLimit: lineCount > 0 && lineCount <= 450,
-    hasContractFence: hasBegin && hasEnd,
+    proseLineCount,
+    maxProseLines: 200,
+    proseWithinLimit: proseLineCount > 0 && proseLineCount <= 200,
+    fenceLineCount,
+    hasContractFence,
     singleFileEntry,
   };
 }
@@ -62,8 +69,8 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     }
   };
 
-  // 1. SKILL.md v2.1 single-file entry + <= 450 lines + fence check
-  execStep("skill_v21_entry", "SKILL.md v2.1 单链接入口与行数红线（≤ 450 行）", () => {
+  // 1. SKILL.md v2.1 single-file entry + prose <= 200 + total <= 450 + fence check
+  execStep("skill_v21_entry", "SKILL.md v2.1 单链接入口与行数红线（正文 ≤ 200 / 全文 ≤ 450）", () => {
     const meta = inspectSkillContractMeta(workspaceRoot);
     if (!meta.singleFileEntry) {
       throw new Error("SKILL.md 缺少单链接入口声明 'Cloud Brain Entry (SINGLE FILE)'");
@@ -71,10 +78,13 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     if (!meta.hasContractFence) {
       throw new Error("SKILL.md 缺少 AUTO_CONTRACT 围栏标记");
     }
+    if (!meta.proseWithinLimit) {
+      throw new Error(`SKILL.md 围栏外正文 ${meta.proseLineCount} 行超过 ${meta.maxProseLines} 行红线`);
+    }
     if (!meta.withinLimit) {
       throw new Error(`SKILL.md 总行数 ${meta.lineCount} 超过 ${meta.maxLines} 行红线`);
     }
-    return `单链接入口声明与 AUTO_CONTRACT 围栏完备，精确总行数 ${meta.lineCount}/${meta.maxLines} 行`;
+    return `围栏外正文 ${meta.proseLineCount}/${meta.maxProseLines} 行，围栏内 ${meta.fenceLineCount} 行，全文 ${meta.lineCount}/${meta.maxLines} 行`;
   });
 
   // 2. Template scorecard zero schema drift

@@ -33,7 +33,7 @@ const LOCAL_HANDOFF_TEXT = `HANDOFF_TO_LOCAL — real-to-sim-asset v2.0 → v2.1
 
 4. scripts/sync_skill_contract.py（--write / --check）
    - 自动从 contract.py / exporters.py PUBLIC_API / assets/*.template.json 提取实时契约写入 SKILL.md 围栏区
-   - 严格校验逐字节一致且 SKILL.md <= 450 行
+   - 严格校验逐字节一致、围栏外正文 <= 200 行且 SKILL.md 全文 <= 450 行
 
 5. scripts/test_r2s_kit.py（临时产物放 /tmp/）
    - 用本机 uv 缓存的 mujoco / usd-core 跑通 5 项回归：防漂移、升降桌兼容、动态柔顺箱、自由滚轮跨引擎碰撞覆盖、全仓脱敏扫描`;
@@ -90,12 +90,16 @@ export function StandardsPanel({
               SKILL.md v2.1 单链接入口体检
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+              <span className={skillMeta.proseWithinLimit ? "font-mono font-semibold text-emerald-700" : "font-mono font-semibold text-red-700"}>
+                正文（围栏外）：{skillMeta.proseLineCount} / {skillMeta.maxProseLines}
+              </span>
+              <span aria-hidden="true">·</span>
               <span className={skillMeta.withinLimit ? "font-mono font-semibold text-emerald-700" : "font-mono font-semibold text-red-700"}>
-                行数：{skillMeta.lineCount} / {skillMeta.maxLines}
+                全文：{skillMeta.lineCount} / {skillMeta.maxLines}
               </span>
               <span aria-hidden="true">·</span>
               <span className={skillMeta.singleFileEntry ? "text-emerald-700" : "text-red-700"}>
-                {skillMeta.singleFileEntry ? "已启用单链接入口声明" : "缺少单链接入口声明"}
+                {skillMeta.singleFileEntry ? "已启用单链接入口" : "缺少单链接入口"}
               </span>
               <span aria-hidden="true">·</span>
               <span className={skillMeta.hasContractFence ? "text-emerald-700" : "text-red-700"}>
