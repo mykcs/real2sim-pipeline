@@ -1,0 +1,6 @@
+{
+  "name": "real-to-sim-asset",
+  "description": "Real-to-Sim Asset Skill v2.0 workbench for validating provenance scorecards, rendering delivery cards, checking OpenUSD physics preflights, running blind-vs-measured reflection, auditing asset bundles, and exporting OpenUSD/MJCF/GLB assets.",
+  "requestFramePermissions": [],
+  "capabilities": []
+}

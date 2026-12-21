@@ -1,0 +1,31 @@
+{
+  "name": "real-to-sim-asset",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-to-Sim Asset Skill v2.0 workbench migrated to Node.js / Express.",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build && tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "start": "node server.ts"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "express": "^5.1.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}
