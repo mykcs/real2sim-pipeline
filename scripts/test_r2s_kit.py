@@ -567,9 +567,25 @@ def test_7_p2_to_p3_calibration(tmp: Path) -> str:
     assert spec["friction"]["sliding_mu"]["source"] == "measured"
     assert spec["friction"]["rolling_mu"]["source"] == "measured"
     assert spec["compliance"]["mj_solref"]["source"] == "measured"
-    # Verify updated scorecard still passes strict render_delivery_card validation
-    _run([sys.executable, str(ROOT / "scripts/render_delivery_card.py"), "--scorecard", str(sc_p), "--validate-only"])
-    return "PASS (tilt + slide + roller + squeeze, >=3-trial guard, spec/scorecard/evidence sync)"
+    # Verify workflow_tools sync auto-populates p3_calibration hook & renders into DELIVERY_CARD.md
+    _run([sys.executable, str(ROOT / "scripts/workflow_tools.py"), "sync", "--version-dir", str(ver)])
+    synced_sc = json.loads(sc_p.read_text(encoding="utf-8"))
+    assert synced_sc["p3_calibration"]["status"] == "completed"
+    assert synced_sc["p3_calibration"]["evidence_path"] == "evidence/p3_calibration.json"
+    assert len(synced_sc["p3_calibration"]["calibrated_pairs"]) == 3
+    card_p = ver / "DELIVERY_CARD.md"
+    _run([sys.executable, str(ROOT / "scripts/render_delivery_card.py"), "--scorecard", str(sc_p), "--output", str(card_p)])
+    card_txt = card_p.read_text(encoding="utf-8")
+    assert "可选 P2 → P3 真机微标定预留口子" in card_txt and "已完成 P2 → P3 受控微交互标定" in card_txt
+
+    # Anti-fake-P3 guard: status=completed without evidence_path MUST fail validation
+    fake_sc = json.loads(json.dumps(synced_sc))
+    fake_sc["p3_calibration"]["evidence_path"] = ""
+    fake_p = tmp / "fake_p3_scorecard.json"
+    fake_p.write_text(json.dumps(fake_sc, ensure_ascii=False, indent=2), encoding="utf-8")
+    fake_proc = _run([sys.executable, str(ROOT / "scripts/render_delivery_card.py"), "--scorecard", str(fake_p), "--validate-only"], expect_ok=False)
+    assert fake_proc.returncode != 0, "render_delivery_card must reject fake P3 without evidence_path"
+    return "PASS (tilt + slide + roller + squeeze, >=3-trial guard, sync hook & anti-fake-P3 guard)"
 
 
 def main() -> int:

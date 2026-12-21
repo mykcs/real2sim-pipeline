@@ -142,6 +142,36 @@ def cmd_sync(ver_dir: Path) -> None:
                     print(f"SYNC_ERROR: PASS test '{t.get('test_id')}' contains '{bad}'")
                     sys.exit(1)
 
+    # Auto-sync optional P2 -> P3 micro-interaction calibration hook
+    p3_p = ver_dir / "evidence" / "p3_calibration.json"
+    existing_p3 = sc.get("p3_calibration") if isinstance(sc.get("p3_calibration"), dict) else {}
+    if p3_p.exists():
+        p3_doc = json.loads(p3_p.read_text(encoding="utf-8"))
+        exps = p3_doc.get("experiments", []) if isinstance(p3_doc, dict) else []
+        pairs = list(dict.fromkeys(str(e.get("contact_pair", "")).strip() for e in exps if isinstance(e, dict) and str(e.get("contact_pair", "")).strip()))
+        sc["p3_calibration"] = {
+            "status": "completed" if exps else existing_p3.get("status", "not_needed_yet"),
+            "evidence_path": "evidence/p3_calibration.json" if exps else "",
+            "calibrated_pairs": pairs,
+            "note": (
+                f"已完成 {len(exps)} 项受控微交互标定（接触对：{', '.join(pairs) if pairs else '见证据文件'}）；"
+                "已实测接触对可收窄 DR，未实测接触对继续保留宽 DR。"
+            ) if exps else existing_p3.get("note", "证据文件暂无实验记录。"),
+        }
+    else:
+        cur_status = existing_p3.get("status", "not_needed_yet")
+        if cur_status not in ("not_needed_yet", "recommended"):
+            cur_status = "not_needed_yet"
+        sc["p3_calibration"] = {
+            "status": cur_status,
+            "evidence_path": "",
+            "calibrated_pairs": [],
+            "note": existing_p3.get("note") or (
+                "默认 P2（先验 + 宽 DR）即可进仿真训练；仅当真机出现打滑、滑距差 >30%、流利条卡顿或软箱漏抓时，"
+                "再按 references/p2-to-p3-calibration.md 运行 scripts/calibrate_p2_to_p3.py 升级 P3。"
+            ),
+        }
+
     sc_p.write_text(json.dumps(sc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"SYNC_OK: {sc_p}")
     cmd_status(ver_dir)
@@ -158,6 +188,14 @@ def cmd_status(ver_dir: Path) -> None:
     else:
         badge = "🔴 未通过物理门禁（待修复）"
     print(f"STATUS [{sc['asset']['asset_id']} {sc['asset']['version']}]: {badge}")
+    p3 = sc.get("p3_calibration") if isinstance(sc.get("p3_calibration"), dict) else {}
+    p3_st = p3.get("status", "not_needed_yet")
+    if p3_st == "completed":
+        print(f"P3_HOOK: ✅ 已接入 P2→P3 微标定证据（{p3.get('evidence_path', '')}）")
+    elif p3_st == "recommended":
+        print("P3_HOOK: 🔧 建议做 P2→P3 微标定（运行 scripts/calibrate_p2_to_p3.py）")
+    else:
+        print("P3_HOOK: ⏭️ 默认先用 P2 + 宽 DR 进训练；真机如出现接触失配再按 references/p2-to-p3-calibration.md 标定")
 
 
 def cmd_snapshot_blind(spec_p: Path, force: bool = False) -> None:

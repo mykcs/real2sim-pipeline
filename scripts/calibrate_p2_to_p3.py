@@ -307,31 +307,43 @@ def _apply_to_spec(spec_path: Path, exp: Dict[str, Any]) -> Optional[Dict[str, A
     return {"old_p2_value": old_val, "new_p3_value": new_val, "delta_pct_vs_p2": delta_pct}
 
 
-def _append_scorecard_delta(scorecard_path: Path, exp: Dict[str, Any], delta_info: Optional[Dict[str, Any]]) -> None:
-    if not delta_info or delta_info.get("old_p2_value") is None:
-        return
-    old_v = float(delta_info["old_p2_value"])
-    new_v = float(delta_info["new_p3_value"])
-    if new_v == 0:
-        return
+def _append_scorecard_delta(
+    scorecard_path: Path,
+    exp: Dict[str, Any],
+    delta_info: Optional[Dict[str, Any]],
+    evidence_rel: str = "evidence/p3_calibration.json",
+) -> None:
     sc = json.loads(scorecard_path.read_text(encoding="utf-8"))
-    ledger = sc.setdefault("delta_ledger", [])
-    if not isinstance(ledger, list):
-        return
-    metric = exp["parameter"]
-    # Replace prior P3 delta row for same metric if re-running calibration
-    ledger = [row for row in ledger if not (isinstance(row, dict) and row.get("metric") == metric and row.get("reference_label") == "P3 微交互实测")]
-    ledger.append({
-        "item": f"{metric}（{exp['contact_pair']}）",
-        "metric": metric,
-        "unit": exp["unit"],
-        "baseline_label": "P2 先验设定",
-        "baseline_value": old_v,
-        "reference_label": "P3 微交互实测",
-        "reference_value": new_v,
-        "note": f"通过 {exp['experiment_type']}（n={exp['summary']['n_trials']}）标定并收窄 DR 至 {exp['recommended_dr_range']}。",
-    })
-    sc["delta_ledger"] = ledger
+    if delta_info and delta_info.get("old_p2_value") is not None:
+        old_v = float(delta_info["old_p2_value"])
+        new_v = float(delta_info["new_p3_value"])
+        if new_v != 0:
+            ledger = sc.setdefault("delta_ledger", [])
+            if isinstance(ledger, list):
+                metric = exp["parameter"]
+                ledger = [row for row in ledger if not (isinstance(row, dict) and row.get("metric") == metric and row.get("reference_label") == "P3 微交互实测")]
+                ledger.append({
+                    "item": f"{metric}（{exp['contact_pair']}）",
+                    "metric": metric,
+                    "unit": exp["unit"],
+                    "baseline_label": "P2 先验设定",
+                    "baseline_value": old_v,
+                    "reference_label": "P3 微交互实测",
+                    "reference_value": new_v,
+                    "note": f"通过 {exp['experiment_type']}（n={exp['summary']['n_trials']}）标定并收窄 DR 至 {exp['recommended_dr_range']}。",
+                })
+                sc["delta_ledger"] = ledger
+
+    p3 = sc.get("p3_calibration") if isinstance(sc.get("p3_calibration"), dict) else {}
+    pairs = list(p3.get("calibrated_pairs") or [])
+    if exp["contact_pair"] not in pairs:
+        pairs.append(exp["contact_pair"])
+    sc["p3_calibration"] = {
+        "status": "completed",
+        "evidence_path": evidence_rel,
+        "calibrated_pairs": pairs,
+        "note": f"已通过受控微交互标定接触对（{', '.join(pairs)}），对应参数 source 已升为 measured；未实测接触对继续保留宽 DR。",
+    }
     scorecard_path.write_text(json.dumps(sc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

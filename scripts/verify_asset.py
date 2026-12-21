@@ -134,6 +134,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"LOCAL_VERIFY_PASS: {ver}")
     print("提示：如尚未在 GPU 服务器运行原生 Isaac Sim PhysX，体检卡会如实标为半成品草稿；")
     print("      数据采集同学可直接将本版本包交由 GPU 负责同学补跑最后一关，不必焦虑。")
+    p3_ev = ver / "evidence" / "p3_calibration.json"
+    if p3_ev.exists():
+        print(f"P2→P3 口子：✅ 已检测到真机微标定证据 {p3_ev.name} 并自动同步至体检卡。")
+    else:
+        print("P2→P3 口子：⏭️ 默认先用 P2 + 宽 DR 进训练；如后续真机出现打滑/滑距误差/滚轮卡顿，")
+        print("            再按 references/p2-to-p3-calibration.md 运行 scripts/calibrate_p2_to_p3.py 升 P3。")
     print("============================================================")
     return 0
 

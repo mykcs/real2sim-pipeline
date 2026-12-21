@@ -77,6 +77,7 @@ const PHYSICS_TEST_IDS: Record<string, string[]> = {
   dynamic_prop: ["T1_rest_3s", "T2_drop_impact", "T3_lateral_push", "T4_two_box_stack"],
 };
 const DR_REQUIRED_KEYS = ["friction", "size_scale", "mass_scale"];
+const ALLOWED_P3_CAL_STATUS = new Set(["not_needed_yet", "recommended", "completed"]);
 
 export interface ComputedDeltaEntry {
   item: string;
@@ -512,6 +513,27 @@ export function validateScorecard(data: unknown): ValidationResult {
   const computedLedger = validateDeltaLedger(data, errors);
   validatePhysicsGate(data.physics_gate, errors);
   validateDr(data.dr_recommendations, errors);
+  if ("p3_calibration" in data && data.p3_calibration !== null && data.p3_calibration !== undefined) {
+    const p3 = data.p3_calibration;
+    if (!isRecord(p3)) {
+      errors.push("p3_calibration 必须是对象");
+    } else {
+      const st = p3.status;
+      if (typeof st !== "string" || !ALLOWED_P3_CAL_STATUS.has(st)) {
+        errors.push(`p3_calibration.status 非法: ${JSON.stringify(st)}`);
+      }
+      if (st === "completed" && !isNonEmptyStr(p3.evidence_path)) {
+        errors.push("p3_calibration.status=completed 时必须提供 evidence_path（防假 P3）");
+      }
+      const pairs = p3.calibrated_pairs ?? [];
+      if (!Array.isArray(pairs) || !pairs.every((x) => typeof x === "string")) {
+        errors.push("p3_calibration.calibrated_pairs 必须是字符串数组");
+      }
+      if ("note" in p3 && typeof p3.note !== "string") {
+        errors.push("p3_calibration.note 必须是字符串");
+      }
+    }
+  }
 
   const limitations = data.limitations;
   if (!Array.isArray(limitations) || limitations.length === 0 || !limitations.every((x) => isNonEmptyStr(x))) {
@@ -705,6 +727,27 @@ export function renderDeliveryCard(
         `| ${item.parameter} | [${fmtValue(lo)}${unitSuffix}, ${fmtValue(hi)}${unitSuffix}] | ${item.note} |`,
       );
     }
+  }
+  lines.push("");
+  lines.push("### 可选 P2 → P3 真机微标定预留口子");
+  lines.push("");
+  const p3 = isRecord(data.p3_calibration) ? data.p3_calibration : {};
+  const p3Status = typeof p3.status === "string" ? p3.status : "not_needed_yet";
+  const p3Note =
+    (typeof p3.note === "string" && p3.note.trim()) ||
+    "默认先用 P2（先验 + 宽 DR）进仿真训练；仅当真机部署暴露打滑、滑距差 >30%、流利条阻力异常或软箱漏抓时，再按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验并运行 `scripts/calibrate_p2_to_p3.py` 升 P3。";
+  if (p3Status === "completed") {
+    const pairs = Array.isArray(p3.calibrated_pairs) ? (p3.calibrated_pairs as string[]) : [];
+    const pairsTxt = pairs.length > 0 ? pairs.join("、") : "见标定证据";
+    lines.push(`- **状态**：✅ 已完成 P2 → P3 受控微交互标定（证据：\`${String(p3.evidence_path ?? "")}\`）`);
+    lines.push(`- **已实测接触对**：${pairsTxt}`);
+    lines.push(`- **说明**：${p3Note}`);
+  } else if (p3Status === "recommended") {
+    lines.push("- **状态**：🔧 建议执行 P2 → P3 定点微交互标定");
+    lines.push(`- **建议动作**：${p3Note}`);
+  } else {
+    lines.push("- **状态**：⏭️ 暂不需要 P3 标定（已留好代码与证据口子，不提前内卷）");
+    lines.push(`- **后续建议**：${p3Note}`);
   }
   lines.push("");
 

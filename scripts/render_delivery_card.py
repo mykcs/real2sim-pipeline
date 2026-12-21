@@ -81,6 +81,7 @@ PHYSICS_TEST_IDS = {
     "dynamic_prop": ["T1_rest_3s", "T2_drop_impact", "T3_lateral_push", "T4_two_box_stack"],
 }
 DR_REQUIRED_KEYS = ["friction", "size_scale", "mass_scale"]
+ALLOWED_P3_CAL_STATUS = {"not_needed_yet", "recommended", "completed"}
 
 
 def _is_number(v) -> bool:
@@ -398,6 +399,21 @@ def validate_scorecard(data) -> tuple[list[str], list[dict]]:
     computed_ledger = _validate_delta_ledger(data, errors)
     _validate_physics_gate(data.get("physics_gate"), errors)
     _validate_dr(data.get("dr_recommendations"), errors)
+    if "p3_calibration" in data and data.get("p3_calibration") is not None:
+        p3 = data.get("p3_calibration")
+        if not isinstance(p3, dict):
+            errors.append("p3_calibration 必须是对象")
+        else:
+            st = p3.get("status")
+            if st not in ALLOWED_P3_CAL_STATUS:
+                errors.append(f"p3_calibration.status 非法: {st!r}")
+            if st == "completed" and not _nonempty_str(p3.get("evidence_path")):
+                errors.append("p3_calibration.status=completed 时必须提供 evidence_path（防假 P3）")
+            pairs = p3.get("calibrated_pairs", [])
+            if not isinstance(pairs, list) or not all(isinstance(x, str) for x in pairs):
+                errors.append("p3_calibration.calibrated_pairs 必须是字符串数组")
+            if "note" in p3 and not isinstance(p3.get("note"), str):
+                errors.append("p3_calibration.note 必须是字符串")
     limitations = data.get("limitations")
     if not isinstance(limitations, list) or not limitations or not all(_nonempty_str(x) for x in limitations):
         errors.append("limitations 必须是非空字符串数组")
@@ -585,6 +601,26 @@ def render_card(data: dict, computed_ledger: list[dict]) -> str:
         lines.append(
             f"| {item['parameter']} | [{_fmt_value(float(lo))}{unit_suffix}, {_fmt_value(float(hi))}{unit_suffix}] | {item['note']} |"
         )
+    lines.append("")
+    lines.append("### 可选 P2 → P3 真机微标定预留口子")
+    lines.append("")
+    p3 = data.get("p3_calibration") if isinstance(data.get("p3_calibration"), dict) else {}
+    p3_status = p3.get("status", "not_needed_yet")
+    p3_note = p3.get("note") or (
+        "默认先用 P2（先验 + 宽 DR）进仿真训练；仅当真机部署暴露打滑、滑距差 >30%、流利条阻力异常或软箱漏抓时，"
+        "再按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验并运行 `scripts/calibrate_p2_to_p3.py` 升 P3。"
+    )
+    if p3_status == "completed":
+        pairs_txt = "、".join(p3.get("calibrated_pairs") or []) or "见标定证据"
+        lines.append(f"- **状态**：✅ 已完成 P2 → P3 受控微交互标定（证据：`{p3.get('evidence_path', '')}`）")
+        lines.append(f"- **已实测接触对**：{pairs_txt}")
+        lines.append(f"- **说明**：{p3_note}")
+    elif p3_status == "recommended":
+        lines.append("- **状态**：🔧 建议执行 P2 → P3 定点微交互标定")
+        lines.append(f"- **建议动作**：{p3_note}")
+    else:
+        lines.append("- **状态**：⏭️ 暂不需要 P3 标定（已留好代码与证据口子，不提前内卷）")
+        lines.append(f"- **后续建议**：{p3_note}")
     lines.append("")
 
     # 6. Honest limitations

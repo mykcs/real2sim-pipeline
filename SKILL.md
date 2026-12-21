@@ -10,18 +10,18 @@ All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON sc
 
 ## 1. Guided 5-Step Workflow (`S0 → S4`)
 
-Always announce the current step in plain Chinese before acting. **Protect non-expert data-collection students from jargon**: explain `RL DR` as "物理世界的数据增强（Data Augmentation）" and never dump raw English enum names when asking questions.
+Always announce the current step in plain Chinese before acting. **Protect non-expert data-collection students from jargon (use deep-learning analogies)**: never dump raw English enum menus; explain `RL DR` as "物理世界的数据增强（Data Augmentation）", `GLB` as "浏览器里肉眼看长相的 3D 图", `MuJoCo` + `Isaac Sim` as "两个不同的物理仿真考场（类比 PyTorch 与 TensorRT 双端推理校验）", and `G2/P2` as "外观准 + 物理能交互"。
 
 - **`S0_INTAKE` (先判定物体角色与有无实物，再自然分流)**
   1. **确认新旧**：是全新物体（分配 `lowercase-kebab-001`），还是升级仓库已有资产（递增版本 `v0.2`，旧版本只读严禁覆盖）。
   2. **先分物体类别（`ASSET_ROLES`，AI 可直接判断并请同学点头确认）**：
      - **`dynamic_prop`（强交互动态物体）**：纸箱、框架布箱等机器人直接抓/搬/堆的物体。
      - **`static_support`（静态/半动承重交互体）**：升降桌、货架、笼车（含自由门）、带滚轮流利条。
-     - **`mechanism_without_hardware`（无实物大型分拣/动态机构）**：厂家未送到实验室、无法拍视频的设备（如带滚轴流利条分拣台、持续吐出带初速度快递的分拣机）→ **不索要视频**，直接走网上侦探查厂家图纸/规格（`forensic_catalog_anchored`）或 AI 合理推演（`ai_imagination_synthetic` + `source_class="imagination"`）。
+     - **`mechanism_without_hardware`（无实物大型分拣/动态机构）**：厂家未送到实验室、无法拍视频的设备（如带滚轴流利条分拣台、持续吐出带初速度快递的分拣机）→ **不索要视频**，主动抛 **3 个极简问题帮同学开口**（① 有品牌型号、网图或微信截图吗？② 大概占多大一块地、操作/出料口到人腰还是胸口？③ 上面跑多大箱子、大概多快吐出？），再走网上侦探查厂家图纸（`forensic_catalog_anchored`）或 AI 合理推演（`ai_imagination_synthetic` + `source_class="imagination"`）。
      - **`visual_context_prop`（纯视觉/环境烘托件）**：为真机或 VLA 启动顺手做的实验室背景物 → 走 `ai_imagination_synthetic` / `incidental`，不强求精密物理实测。
   3. **按有无实物自然走后续（不再让新手面对复杂 Track 菜单）**：
-     - **有实物（第 1/2 类）**：先用一句大白话要环拍视频（*"请先发给我物体的环拍视频！"*），顺附 **20 秒拍摄贴士**：绕物体水平拍一圈 + 俯拍顶面 + 特写拍门/滚轮等可动处，可放尺子/水瓶作参照，尽量避开无关人脸和敏感屏幕。收到视频后自然问一句：“手头有卷尺量好的尺寸吗？”（有 → `direct_with_dims` 一步直出；没有 → 默认 `blind_then_reflect` 先盲猜出图再核对，或 `blind_only` 纯视频估算）。
-     - **无实物（第 3/4 类）**：跳过拍视频，直接基于厂家图纸或合理想象进入 `S1_DRAFT`。
+     - **有实物（第 1/2 类）**：先用一句大白话要环拍视频（*"请先发给我物体的环拍视频！"*），顺附 **20 秒拍摄贴士**：**1080p 慢走稳拍、退后一步拍全整机轮廓（别糊）**，水平绕一圈 + 俯拍顶面 + 特写拍门/滚轮等可动处，可放尺子/水瓶作参照，避开无关人脸和敏感屏幕。收到视频后自然问一句：“手头有卷尺量好的尺寸吗？”（有 → `direct_with_dims` 一步直出；没有 → 默认 `blind_then_reflect` 先盲猜出图再核对，或 `blind_only` 纯视频估算）。
+     - **无实物（第 3/4 类）**：跳过拍视频，直接基于 3 问信息、厂家图纸或合理想象进入 `S1_DRAFT`。
 
 - **`S1_DRAFT` (两类指标分级 + 透明技术选型 + 初版预览把关)**
   - **强弱两类指标明确区分（避免同学拿游标卡尺纠结细节）**：
@@ -30,7 +30,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   - **技术与 3D 重建选型透明披露**：在 `provenance_scorecard.json` 填全全部 11 项 `methods[]`（脚本强检每项理由 `>= 6` 字），向用户用大白话讲明**用了什么技术（如纯 Python 参数化 CAD）、明确没用什么（如拒绝杂乱的 3D 点云/3DGS 或不必要的重型 Blender）以及为什么**。
   - **基线与脚本**：`blind_then_reflect` 路线必存盲猜原稿 `source/spec_blind.json`（`workflow_tools.py snapshot-blind --spec <ver>/source/spec.json`）；写 `source/build_<asset>.py`（~100–150 行，调用 §4 `PUBLIC_API`，勿覆盖仓库级 `manifest.json`）。
   - **v2.1 通用物理规则**：自由门铰链/无限滚轮用 `JointDef.passive_free(...)`（滚轮 `limits=None`）；跨引擎碰撞差异（如滚轮 MuJoCo `sphere` vs USD `cylinder`）用 `CollisionPrim.engine_override`；柔顺布箱用 `PhysicsMaterialDef(mj_solref=..., mj_solimp=...)` 并在交付卡声明非大形变布料仿真。
-  - **极简大白话汇报 + `HANDOFF_TO_LOCAL`**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”，并告诉不懂命令行的同学：“下面这段命令交给本地 AI 助手复制执行即可，不用自己手敲”。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）。
+  - **极简大白话汇报 + 自适应执行**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”；**若当前 AI 可直接操作本机终端则直接替同学跑完命令，仅在纯网页无法操控本机时才输出 `HANDOFF_TO_LOCAL` 块并告知同学直接复制交给本地 AI 助手执行**。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）。
 
 - **`S2_REFLECT` (拿卷尺核对 & 联动改模 — 仅盲猜核对路线)**
   - 看完初版图后提醒同学：*"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
@@ -57,12 +57,12 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
     4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
-  - **可选 `P2 → P3` 真机微标定（不提前内卷）**：仅当真机部署暴露出明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本，按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验并运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured` 并收窄 `DR`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
+  - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
-## 2. Split-Brain Handoff Rule (Cloud Brain ↔ Local Executor)
-- Cloud Brain MUST end every execution turn with one copy-pasteable `HANDOFF_TO_LOCAL` block + at most 4 image paths to return, and MUST NEVER fabricate physics results (`NOT_RUN` stays `NOT_RUN`).
-- Local Executor handles mechanical fixes (`uv`/venv, `py_compile`, file copying) autonomously (up to 3 retries) and returns concise JSON/logs + renders.
+## 2. Adaptive Execution & Split-Brain Handoff Rule
+- If the agent has direct local shell access, run the scripts directly for the user instead of asking them to copy-paste commands.
+- When running as a web-only Cloud Brain without local shell access, end every execution turn with one copy-pasteable `HANDOFF_TO_LOCAL` block + at most 4 image paths to return; Local Executor handles mechanical fixes (`uv`/venv, `py_compile`, file copying) autonomously (up to 3 retries). Never fabricate physics results (`NOT_RUN` stays `NOT_RUN`).
 
 ## 3. Conditional References (Load Only When Needed)
 - Read `references/gp-standards-and-gates.md` ONLY when calibrating G0–G3 / P0–P3 grade boundaries.
@@ -247,6 +247,11 @@ dr_recommendations:
   size_scale: [min, max] {range, note}
   mass_scale: [min, max] {range, note}
   extra: []
+p3_calibration:
+  status: <str>
+  evidence_path: <str>
+  calibrated_pairs: []
+  note: <str>
 limitations: [<str>]
 pending_items: [<str>]
 ```

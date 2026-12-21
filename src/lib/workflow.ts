@@ -265,5 +265,14 @@ export function syncScorecard(
     return { ok: false, errors };
   }
 
+  if (!sc.p3_calibration || typeof sc.p3_calibration !== "object" || Array.isArray(sc.p3_calibration)) {
+    sc.p3_calibration = {
+      status: "not_needed_yet",
+      evidence_path: "",
+      calibrated_pairs: [],
+      note: "默认 P2（先验 + 宽 DR）即可进仿真训练；仅当真机出现打滑、滑距差 >30%、流利条卡顿或软箱漏抓时，再按 references/p2-to-p3-calibration.md 运行 scripts/calibrate_p2_to_p3.py 升级 P3。",
+    };
+  }
+
   return { ok: true, errors: [], scorecard: sc, status: getStatusBadge(sc) };
 }

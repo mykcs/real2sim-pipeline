@@ -73,6 +73,12 @@
     "mass_scale": { "range": [0.8, 1.25], "note": "未称重质量容差。" },
     "extra": []
   },
+  "p3_calibration": {
+    "status": "not_needed_yet",
+    "evidence_path": "",
+    "calibrated_pairs": [],
+    "note": "默认 P2（先验 + 宽 DR）即可上仿真训练；仅当真机部署暴露打滑、滑距误差 >30%、滚轮卡顿或软箱漏抓时，再按 references/p2-to-p3-calibration.md 运行 scripts/calibrate_p2_to_p3.py 定点标定升 P3。"
+  },
   "limitations": [
     "尚未经独立卷尺实测与摩擦标定。",
     "50-60 kg 静载承载为未验证假设（unverified assumption）。",
