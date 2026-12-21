@@ -1,9 +1,9 @@
 /**
- * Shift-Left static OpenUSD physics preflight checker.
- * Ported from scripts/check_usd_physics_preflight.py.
+ * Shift-Left static OpenUSD physics preflight checker (v2.1 companion mirror).
+ * Supports both static_support and dynamic_prop modes, and allows passive_free revolute joints.
  */
 
-import { USD_PREFLIGHT } from "./contract.ts";
+import { type AssetMode, USD_PREFLIGHT } from "./contract.ts";
 
 export interface PreflightCheckDetail {
   id: string;
@@ -14,18 +14,56 @@ export interface PreflightCheckDetail {
 
 export interface PreflightResult {
   status: "PASS" | "FAIL";
+  effectiveMode: AssetMode;
   errors: string[];
   checks: PreflightCheckDetail[];
   usdchecker: "NOT_AVAILABLE";
+}
+
+function extractPrimBlocks(usdText: string, primType: string): Array<{ name: string; header: string; body: string }> {
+  const results: Array<{ name: string; header: string; body: string }> = [];
+  const re = new RegExp(`def\\s+${primType}\\s+"([^"]+)"([\\s\\S]*?)\\{`, "g");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(usdText)) !== null) {
+    const name = m[1];
+    const header = m[2] ?? "";
+    let depth = 1;
+    let i = re.lastIndex;
+    while (i < usdText.length && depth > 0) {
+      if (usdText[i] === "{") depth += 1;
+      else if (usdText[i] === "}") depth -= 1;
+      i += 1;
+    }
+    const body = usdText.slice(re.lastIndex, Math.max(re.lastIndex, i - 1));
+    results.push({ name, header, body });
+  }
+  return results;
 }
 
 export function checkUsda(
   usdText: string,
   specObj?: Record<string, unknown> | null,
   builderText?: string | null,
+  mode: "auto" | AssetMode = "auto",
 ): PreflightResult {
   const errors: string[] = [];
   const checks: PreflightCheckDetail[] = [];
+
+  const prismaticBlocks = extractPrimBlocks(usdText, "PhysicsPrismaticJoint");
+  const revoluteBlocks = extractPrimBlocks(usdText, "PhysicsRevoluteJoint");
+  const fixedBlocks = extractPrimBlocks(usdText, "PhysicsFixedJoint");
+  const hasAnyJoint = prismaticBlocks.length + revoluteBlocks.length + fixedBlocks.length > 0;
+
+  let effectiveMode: AssetMode;
+  if (mode !== "auto") {
+    effectiveMode = mode;
+  } else if (specObj && (specObj.asset_mode === "dynamic_prop" || specObj.asset_mode === "static_support")) {
+    effectiveMode = specObj.asset_mode;
+  } else if (!hasAnyJoint && /\bphysics:mass\s*=/.test(usdText)) {
+    effectiveMode = "dynamic_prop";
+  } else {
+    effectiveMode = "static_support";
+  }
 
   // 1. Valid USD prim names
   const primRe = /def\s+\w+\s+"([^"]+)"/g;
@@ -102,7 +140,29 @@ export function checkUsda(
     detail: `碰撞体=${colCount}，物理材质=${pmatCount}，已绑定=${bindCount}`,
   });
 
-  // 5. Friction parity & Hooke's law gravity sag check
+  // 5. dynamic_prop positive mass check
+  if (effectiveMode === "dynamic_prop") {
+    const usdMasses = [...usdText.matchAll(/\bfloat\s+physics:mass\s*=\s*([0-9.eE+-]+)/g)].map((m) => Number(m[1]));
+    const specMass = Number(((specObj?.mass_inertia as Record<string, unknown> | undefined)?.mass_kg as Record<string, unknown> | undefined)?.value ?? NaN);
+    const hasPositiveUsdMass = usdMasses.some((v) => Number.isFinite(v) && v > 0);
+    const hasPositiveSpecMass = Number.isFinite(specMass) && specMass > 0;
+    const massOk = hasPositiveUsdMass || hasPositiveSpecMass;
+    if (!massOk) {
+      errors.push("DYNAMIC_PROP_MASS_ERROR: dynamic_prop 资产必须声明大于 0 的有效质量（physics:mass > 0）");
+    }
+    checks.push({
+      id: "dynamic_prop_mass",
+      label: "dynamic_prop 正质量校核",
+      status: massOk ? "PASS" : "FAIL",
+      detail: hasPositiveUsdMass
+        ? `检测到有效 USD physics:mass=${usdMasses.join(", ")} kg`
+        : hasPositiveSpecMass
+          ? `spec.json mass_kg=${specMass} kg（建议同时在 USD 写明 PhysicsMassAPI）`
+          : "未检测到 > 0 的有效质量声明",
+    });
+  }
+
+  // 6. Friction parity & mode-aware joint checks
   if (specObj && typeof specObj === "object") {
     const friction = specObj.friction as Record<string, unknown> | undefined;
     const slidingMuObj = friction?.sliding_mu as Record<string, unknown> | undefined;
@@ -127,55 +187,89 @@ export function checkUsda(
         detail: "spec.json 中未提供数值型 friction.sliding_mu.value",
       });
     }
-
-    if (usdText.includes("PhysicsPrismaticJoint") && usdText.includes('physics:axis = "Z"')) {
-      const stiffHits = [...usdText.matchAll(/float\s+drive:linear:physics:stiffness\s*=\s*([0-9.eE+-]+)/g)].map((m) =>
-        Number(m[1]),
-      );
-      const mi = (specObj.mass_inertia ?? {}) as Record<string, unknown>;
-      const bm = (mi.body_masses_kg ?? {}) as Record<string, unknown>;
-      const fallbackMassObj = (mi.mass_kg ?? {}) as Record<string, unknown>;
-      const upperM = Number(bm.lift_assembly ?? bm.upper_assembly ?? fallbackMassObj.value ?? 16.0);
-      const loadM = USD_PREFLIGHT.test_load_kg;
-      const g = USD_PREFLIGHT.gravity_mps2;
-      const sagErrs: string[] = [];
-      for (const k of stiffHits) {
-        const sag = ((upperM + loadM) * g) / Math.max(k, 1e-6);
-        if (sag > USD_PREFLIGHT.max_gravity_sag_m) {
-          const msg =
-            `GRAVITY_SAG_FAIL: 升降驱动刚度=${k.toFixed(1)} N/m，在 (${upperM.toFixed(1)}+${loadM.toFixed(1)}) kg 载荷下` +
-            `下沉 ${(sag * 1000).toFixed(2)} mm > ${(USD_PREFLIGHT.max_gravity_sag_m * 1000).toFixed(1)} mm 上限`;
-          errors.push(msg);
-          sagErrs.push(msg);
-        }
-      }
-      checks.push({
-        id: "gravity_sag",
-        label: "竖直移动副重力下沉检查（胡克定律）",
-        status: sagErrs.length === 0 ? "PASS" : "FAIL",
-        detail:
-          sagErrs.length === 0
-            ? `已校验 ${stiffHits.length} 处驱动刚度，(${upperM}+${loadM}) kg 载荷下沉 <= 1.0 mm`
-            : sagErrs.join("；"),
-      });
-    } else {
-      checks.push({
-        id: "gravity_sag",
-        label: "竖直移动副重力下沉检查（胡克定律）",
-        status: "SKIP",
-        detail: "未检测到 Z 轴 PhysicsPrismaticJoint",
-      });
-    }
   } else {
     checks.push({
-      id: "spec_checks",
-      label: "Spec 摩擦与重力下沉检查",
+      id: "friction_parity",
+      label: "摩擦系数与 spec.json 一致性",
       status: "SKIP",
       detail: "未提供 spec.json",
     });
   }
 
-  // 6. Optional heavy import check on builder script
+  // 7. Driven vertical prismatic gravity sag check (v2.1: ONLY vertical driven prismatic joints)
+  const drivenVerticalPrismatics = prismaticBlocks.filter((blk) => {
+    const isZ = /physics:axis\s*=\s*"Z"/.test(blk.body);
+    const hasDrive = blk.header.includes("PhysicsDriveAPI:linear") || /drive:linear:physics:stiffness/.test(blk.body);
+    return isZ && hasDrive;
+  });
+
+  if (drivenVerticalPrismatics.length > 0) {
+    const mi = (specObj?.mass_inertia ?? {}) as Record<string, unknown>;
+    const bm = (mi.body_masses_kg ?? {}) as Record<string, unknown>;
+    const fallbackMassObj = (mi.mass_kg ?? {}) as Record<string, unknown>;
+    const upperM = Number(bm.lift_assembly ?? bm.upper_assembly ?? fallbackMassObj.value ?? 16.0);
+    const loadM = USD_PREFLIGHT.test_load_kg;
+    const g = USD_PREFLIGHT.gravity_mps2;
+    const sagErrs: string[] = [];
+    let checkedCount = 0;
+
+    for (const blk of drivenVerticalPrismatics) {
+      const m = blk.body.match(/float\s+drive:linear:physics:stiffness\s*=\s*([0-9.eE+-]+)/);
+      const k = m ? Number(m[1]) : 0;
+      checkedCount += 1;
+      const sag = ((upperM + loadM) * g) / Math.max(k, 1e-6);
+      if (sag > USD_PREFLIGHT.max_gravity_sag_m) {
+        const msg =
+          `GRAVITY_SAG_FAIL: 驱动竖直移动副 '${blk.name}' 刚度=${k.toFixed(1)} N/m，在 (${upperM.toFixed(1)}+${loadM.toFixed(1)}) kg 载荷下` +
+          `下沉 ${(sag * 1000).toFixed(2)} mm > ${(USD_PREFLIGHT.max_gravity_sag_m * 1000).toFixed(1)} mm 上限`;
+        errors.push(msg);
+        sagErrs.push(msg);
+      }
+    }
+    checks.push({
+      id: "gravity_sag",
+      label: "驱动竖直移动副重力下沉检查（胡克定律）",
+      status: sagErrs.length === 0 ? "PASS" : "FAIL",
+      detail:
+        sagErrs.length === 0
+          ? `已校验 ${checkedCount} 处驱动 Z 轴移动副，(${upperM}+${loadM}) kg 载荷下沉 <= 1.0 mm`
+          : sagErrs.join("；"),
+    });
+  } else {
+    checks.push({
+      id: "gravity_sag",
+      label: "驱动竖直移动副重力下沉检查（胡克定律）",
+      status: "SKIP",
+      detail:
+        effectiveMode === "dynamic_prop"
+          ? "dynamic_prop 模式无驱动竖直移动副，按 v2.1 规范跳过"
+          : "未检测到带 PhysicsDriveAPI 的 Z 轴移动副",
+    });
+  }
+
+  // 8. Passive free revolute joints (rollers / hinged doors) pass without drive stiffness error
+  if (revoluteBlocks.length > 0) {
+    const passiveNames: string[] = [];
+    const drivenNames: string[] = [];
+    for (const blk of revoluteBlocks) {
+      const hasDrive = blk.header.includes("PhysicsDriveAPI:angular");
+      const stiffMatch = blk.body.match(/float\s+drive:angular:physics:stiffness\s*=\s*([0-9.eE+-]+)/);
+      const stiff = stiffMatch ? Number(stiffMatch[1]) : 0;
+      if (!hasDrive || stiff === 0) passiveNames.push(blk.name);
+      else drivenNames.push(blk.name);
+    }
+    checks.push({
+      id: "passive_revolute_joints",
+      label: "自由被动旋转关节放行检查（v2.1）",
+      status: "PASS",
+      detail:
+        passiveNames.length > 0
+          ? `已放行 ${passiveNames.length} 个无驱动/零刚度自由旋转关节（${passiveNames.join(", ")}），不再误报 FAIL`
+          : `检测到 ${drivenNames.length} 个受驱旋转关节（${drivenNames.join(", ")}）`,
+    });
+  }
+
+  // 9. Optional heavy import check on builder script
   if (builderText && builderText.trim().length > 0) {
     const forbidden = ["bpy", "omni", "isaacsim"];
     const badImports: string[] = [];
@@ -217,6 +311,7 @@ export function checkUsda(
 
   return {
     status: errors.length === 0 ? "PASS" : "FAIL",
+    effectiveMode,
     errors,
     checks,
     usdchecker: "NOT_AVAILABLE",

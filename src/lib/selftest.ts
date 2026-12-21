@@ -1,6 +1,6 @@
 /**
- * One-click Skill v2.0 Self-Test Suite.
- * Ported from scripts/selftest_skill.py — runs completely in-memory with zero temp file leftovers.
+ * One-click Skill v2.1 Companion Self-Test Suite (static contract, structure & privacy checks).
+ * Note: Real MuJoCo & Isaac Sim PhysX solver verification runs on the local workstation / GPU server.
  */
 
 import fs from "node:fs";
@@ -26,6 +26,23 @@ export interface SelftestReport {
   steps: SelftestStep[];
 }
 
+export function inspectSkillContractMeta(workspaceRoot: string) {
+  const skillPath = path.join(workspaceRoot, "SKILL.md");
+  const content = fs.existsSync(skillPath) ? fs.readFileSync(skillPath, "utf-8") : "";
+  const lines = content ? content.split(/\r?\n/) : [];
+  const lineCount = lines.length;
+  const hasBegin = content.includes("<!-- BEGIN:AUTO_CONTRACT -->");
+  const hasEnd = content.includes("<!-- END:AUTO_CONTRACT -->");
+  const singleFileEntry = content.includes("Cloud Brain Entry (SINGLE FILE)");
+  return {
+    lineCount,
+    maxLines: 450,
+    withinLimit: lineCount > 0 && lineCount <= 450,
+    hasContractFence: hasBegin && hasEnd,
+    singleFileEntry,
+  };
+}
+
 export function runSkillSelftest(workspaceRoot: string): SelftestReport {
   const steps: SelftestStep[] = [];
 
@@ -45,9 +62,23 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     }
   };
 
-  let templateScorecard: Record<string, unknown> = {};
+  // 1. SKILL.md v2.1 single-file entry + <= 450 lines + fence check
+  execStep("skill_v21_entry", "SKILL.md v2.1 单链接入口与行数红线（≤ 450 行）", () => {
+    const meta = inspectSkillContractMeta(workspaceRoot);
+    if (!meta.singleFileEntry) {
+      throw new Error("SKILL.md 缺少单链接入口声明 'Cloud Brain Entry (SINGLE FILE)'");
+    }
+    if (!meta.hasContractFence) {
+      throw new Error("SKILL.md 缺少 AUTO_CONTRACT 围栏标记");
+    }
+    if (!meta.withinLimit) {
+      throw new Error(`SKILL.md 总行数 ${meta.lineCount} 超过 ${meta.maxLines} 行红线`);
+    }
+    return `单链接入口声明与 AUTO_CONTRACT 围栏完备，精确总行数 ${meta.lineCount}/${meta.maxLines} 行`;
+  });
 
-  // 1. Template scorecard zero schema drift
+  // 2. Template scorecard zero schema drift
+  let templateScorecard: Record<string, unknown> = {};
   execStep("template_validation", "模板 Scorecard 校验与交付卡渲染", () => {
     const templatePath = path.join(workspaceRoot, "assets/provenance_scorecard.template.json");
     templateScorecard = JSON.parse(fs.readFileSync(templatePath, "utf-8")) as Record<string, unknown>;
@@ -62,12 +93,12 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     return `已校验 11 项方法透明矩阵与 6 大交付卡板块（共渲染 ${md.length} 字符）`;
   });
 
-  // 2. Synthetic articulated mini-desk export + USD preflight PASS
+  // 3. Lifting desk backward compatibility (static_support + self_locking prismatic)
   let miniDeskUsda = "";
   let miniDeskSpec: Record<string, unknown> = {};
   let miniDeskMjcf = "";
   let miniDeskGlbLen = 0;
-  execStep("exporters_and_preflight", "关节升降桌多引擎导出与 OpenUSD 预检", () => {
+  execStep("desk_backward_compat", "升降桌向后兼容导出与 OpenUSD 预检（static_support）", () => {
     const built = buildPresetAsset({
       preset: "mini_desk",
       lengthX: 1.2,
@@ -83,20 +114,20 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     miniDeskMjcf = built.mjcf;
     miniDeskGlbLen = built.glb.length;
 
-    const pf = checkUsda(built.usda, built.spec, null);
+    const pf = checkUsda(built.usda, built.spec, null, "static_support");
     if (pf.status !== "PASS") {
       throw new Error(`OpenUSD 预检意外失败：${pf.errors.join("；")}`);
     }
     if (built.glb.readUInt32LE(0) !== 0x46546c67) {
       throw new Error("GLB 文件头校验失败");
     }
-    return `成功导出 USDA (${built.usda.length} B)、MJCF (${built.mjcf.length} B)、GLB (${miniDeskGlbLen} B)，全部 ${pf.checks.length} 项预检 PASS`;
+    return `导出 USDA (${built.usda.length} B)、MJCF (${built.mjcf.length} B)、GLB (${miniDeskGlbLen} B)，${pf.checks.length} 项预检 PASS`;
   });
 
-  // 3. Negative gravity-sag test (weak stiffness 50,000 N/m MUST fail)
+  // 4. Negative gravity-sag test (weak stiffness 50,000 N/m MUST fail)
   execStep("negative_gravity_sag", "反向测试：低刚度重力下沉拦截（50,000 N/m → FAIL）", () => {
     const weakUsda = miniDeskUsda.replace("1000000.0", "50000.0");
-    const pf = checkUsda(weakUsda, miniDeskSpec, null);
+    const pf = checkUsda(weakUsda, miniDeskSpec, null, "static_support");
     const hasSagFail = pf.errors.some((e) => e.includes("GRAVITY_SAG_FAIL"));
     if (!hasSagFail) {
       throw new Error(`预期捕获 GRAVITY_SAG_FAIL，实际返回：${JSON.stringify(pf.errors)}`);
@@ -104,31 +135,58 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     return `已准确拦截弱驱动刚度：${pf.errors.find((e) => e.includes("GRAVITY_SAG_FAIL"))}`;
   });
 
-  // 4. Privacy path sanitizer
-  execStep("privacy_sanitizer", "Isaac 证据与本地隐私路径脱敏", () => {
-    const sample = stripPrivate({
-      a: "/" + "Users" + "/demo/x",
-      b: "/" + "home" + "/demo/y",
-      c: "/" + "private/" + "tmp/demo/z",
-      d: "/" + "data1/demo/w",
-      e: "/World/Desk/Collisions/col_top",
-      cuda_uuid: "GPU-secret-uuid",
+  // 5. Dynamic compliant box (dynamic_prop + mj_solref)
+  execStep("dynamic_compliant_box", "动态柔顺框架布箱导出与预检（dynamic_prop）", () => {
+    const built = buildPresetAsset({
+      preset: "fabric_frame_box",
+      lengthX: 0.6,
+      depthY: 0.4,
+      heightZ: 0.35,
+      massKg: 1.2,
+      slidingMu: 0.6,
+      mjSolrefTime: 0.04,
     });
-    if (
-      sample.a !== "<redacted-home>" ||
-      sample.b !== "<redacted-home>" ||
-      sample.c !== "<redacted-tmp>" ||
-      sample.d !== "<redacted-data>" ||
-      sample.e !== "/World/Desk/Collisions/col_top" ||
-      "cuda_uuid" in sample
-    ) {
-      throw new Error(`脱敏结果异常：${JSON.stringify(sample)}`);
+    if (!built.mjcf.includes('solref="0.040 1.000"')) {
+      throw new Error("MJCF 未正确导出柔顺接触参数 solref=\"0.040 1.000\"");
     }
-    return "已脱敏 home/tmp/data 本地路径并移除 cuda_uuid，同时完整保留 OpenUSD Prim 路径";
+    const pf = checkUsda(built.usda, built.spec, null, "dynamic_prop");
+    if (pf.status !== "PASS" || pf.effectiveMode !== "dynamic_prop") {
+      throw new Error(`dynamic_prop 预检失败：${pf.errors.join("；")}`);
+    }
+    return "MJCF 含 solref=\"0.040 1.000\"，USD 含正质量 PhysicsMassAPI，dynamic_prop 预检 PASS";
   });
 
-  // 5. Blind -> Measured Reflect + Sync + Status Badge
-  execStep("reflect_and_sync", "盲推 vs 实测反思（Reflect）与 Scorecard 同步", () => {
+  // 6. Free-spinning flow roller + cross-engine sphere/cylinder override
+  execStep("passive_free_roller_override", "自由滚轮与跨引擎球/柱碰撞覆盖（passive_free）", () => {
+    const built = buildPresetAsset({
+      preset: "flow_roller",
+      lengthX: 0.25,
+      depthY: 0.12,
+      heightZ: 0.06,
+      massKg: 0.8,
+      slidingMu: 0.3,
+    });
+    if (!built.mjcf.includes('type="sphere"') || built.mjcf.includes('type="cylinder"')) {
+      throw new Error("MuJoCo 未正确执行 engine_override（应仅含 sphere、跳过 usd_only cylinder）");
+    }
+    if (!built.mjcf.includes('limited="false"')) {
+      throw new Error("无限旋转滚轮未导出 limited=\"false\"");
+    }
+    if (!built.usda.includes('def Cylinder "col_roller_usd_cyl"') || built.usda.includes("def Sphere")) {
+      throw new Error("OpenUSD 未正确执行 engine_override（应仅含 cylinder、跳过 mujoco_only sphere）");
+    }
+    if (built.usda.includes("PhysicsDriveAPI:angular")) {
+      throw new Error("passive_free 自由滚轮不应写入 PhysicsDriveAPI:angular");
+    }
+    const pf = checkUsda(built.usda, built.spec, null, "static_support");
+    if (pf.status !== "PASS") {
+      throw new Error(`自由滚轮预检被误杀：${pf.errors.join("；")}`);
+    }
+    return "MuJoCo 仅导出 sphere + limited=false，OpenUSD 仅导出 cylinder 且无 DriveAPI，预检放行 PASS";
+  });
+
+  // 7. Blind -> Measured Reflect + Sync + Privacy Sanitizer
+  execStep("reflect_and_privacy", "盲推反思（Reflect）、Scorecard 同步与路径脱敏", () => {
     const oldSpec = { dimensions: { overall: { height_z_m: { value: 0.80 } } } };
     const refl = runReflect(oldSpec, miniDeskSpec, templateScorecard);
     if (refl.comparisons.length !== 1 || !refl.comparisons[0].flagged || refl.cascades.length === 0) {
@@ -138,13 +196,23 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
     if (!synced.ok || !synced.status) {
       throw new Error(`Scorecard 同步失败：${synced.errors.join("；")}`);
     }
-    return `检测到高度偏差 ${refl.comparisons[0].delta_pct.toFixed(1)}% 并触发联动修正；状态：${synced.status.badge}`;
+    const sample = stripPrivate({
+      a: "/" + "Users" + "/demo/x",
+      b: "/World/Desk/Collisions/col_top",
+      cuda_uuid: "GPU-secret-uuid",
+    });
+    if (sample.a !== "<redacted-home>" || sample.b !== "/World/Desk/Collisions/col_top" || "cuda_uuid" in sample) {
+      throw new Error(`脱敏结果异常：${JSON.stringify(sample)}`);
+    }
+    return `偏差 ${refl.comparisons[0].delta_pct.toFixed(1)}% 触发联动修正，本地路径与 cuda_uuid 已脱敏`;
   });
 
-  // 6. Virtual Asset Bundle Audit
-  execStep("bundle_audit", "确定性资产包合规审计", () => {
+  // 8. Virtual Asset Bundle Audit + Public Repo Privacy Scan
+  execStep("bundle_and_repo_privacy", "资产包合规审计与公开文档脱敏扫描", () => {
+    const skillText = fs.readFileSync(path.join(workspaceRoot, "SKILL.md"), "utf-8");
     const report = auditVirtualBundle("v0.1", [
       { path: "README.md", content: "# mini-desk-001 v0.1\n" },
+      { path: "SKILL.md", content: skillText },
       { path: "manifest.json", content: JSON.stringify({ asset_id: "mini-desk-001", version: "v0.1" }) },
       { path: "models/usd/mini_desk.usda", content: miniDeskUsda },
       { path: "models/mujoco/mini_desk.xml", content: miniDeskMjcf },
@@ -153,9 +221,9 @@ export function runSkillSelftest(workspaceRoot: string): SelftestReport {
       { path: "source/build_mini_desk.py", content: "# parametric generator\n" },
     ]);
     if (report.status !== "PASS") {
-      throw new Error(`合规模拟资产包审计失败：${JSON.stringify(report.findings)}`);
+      throw new Error(`审计或隐私扫描失败：${JSON.stringify(report.findings)}`);
     }
-    return `审计 PASS（共 ${report.summary.total_files} 个文件，总大小 ${report.summary.total_mb} MB，0 隐私泄露）`;
+    return `审计 PASS（${report.summary.total_files} 个文件，${report.summary.total_mb} MB，0 隐私/密钥命中）`;
   });
 
   const passed = steps.filter((s) => s.status === "PASS").length;

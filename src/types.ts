@@ -22,11 +22,20 @@ export interface EvalCase {
   assertions: Array<{ id: string; kind: string }>;
 }
 
+export interface SkillContractMeta {
+  lineCount: number;
+  maxLines: number;
+  withinLimit: boolean;
+  hasContractFence: boolean;
+  singleFileEntry: boolean;
+}
+
 export interface BootstrapPayload {
   contract: {
     creationModes: string[];
     sourceTags: string[];
     tracks: string[];
+    assetModes?: string[];
     methodKeys: Array<[string, string]>;
     usdPreflight: {
       max_gravity_sag_m: number;
@@ -35,6 +44,7 @@ export interface BootstrapPayload {
       friction_tol: number;
     };
   };
+  skillMeta?: SkillContractMeta;
   templates: {
     spec: Record<string, unknown> | null;
     scorecard: Record<string, unknown> | null;
@@ -84,6 +94,7 @@ export interface PreflightCheckDetail {
 
 export interface PreflightResponse {
   status: "PASS" | "FAIL";
+  effectiveMode?: "static_support" | "dynamic_prop";
   errors: string[];
   checks: PreflightCheckDetail[];
   usdchecker: string;
@@ -91,6 +102,7 @@ export interface PreflightResponse {
 
 export interface ExportResponse {
   assetId: string;
+  assetMode?: "static_support" | "dynamic_prop";
   rootName: string;
   spec: Record<string, unknown>;
   usda: string;

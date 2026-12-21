@@ -3,11 +3,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { auditVirtualBundle, type VirtualBundleFile } from "./src/lib/audit.ts";
-import { CREATION_MODES, METHOD_KEYS, SOURCE_TAGS, TRACKS, USD_PREFLIGHT } from "./src/lib/contract.ts";
+import { ASSET_MODES, CREATION_MODES, METHOD_KEYS, SOURCE_TAGS, TRACKS, USD_PREFLIGHT } from "./src/lib/contract.ts";
 import { renderDeliveryCard, validateScorecard } from "./src/lib/deliveryCard.ts";
 import { buildPresetAsset, type ParametricExportConfig } from "./src/lib/exporters.ts";
 import { checkUsda } from "./src/lib/preflight.ts";
-import { runSkillSelftest } from "./src/lib/selftest.ts";
+import { inspectSkillContractMeta, runSkillSelftest } from "./src/lib/selftest.ts";
 import { getStatusBadge, runReflect, sanitizeIsaacEvidence, syncScorecard } from "./src/lib/workflow.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,6 +35,7 @@ function buildBootstrapPayload() {
   const specTemplate = safeReadJson("assets/spec.template.json");
   const scorecardTemplate = safeReadJson("assets/provenance_scorecard.template.json");
   const evalsData = safeReadJson("evals/evals.json");
+  const skillMeta = inspectSkillContractMeta(ROOT);
 
   let initialScorecardResult: {
     valid: boolean;
@@ -60,7 +61,7 @@ function buildBootstrapPayload() {
   }
 
   const references = [
-    { id: "skill", title: "S0–S4 引导工作流", filename: "SKILL.md", content: safeReadText("SKILL.md") },
+    { id: "skill", title: "SKILL.md (v2.1 单链接入口)", filename: "SKILL.md", content: safeReadText("SKILL.md") },
     {
       id: "gp-standards",
       title: "G/P 分级与门禁标准",
@@ -92,6 +93,7 @@ function buildBootstrapPayload() {
       creationModes: CREATION_MODES,
       sourceTags: SOURCE_TAGS,
       tracks: TRACKS,
+      assetModes: ASSET_MODES,
       methodKeys: METHOD_KEYS,
       usdPreflight: {
         max_gravity_sag_m: USD_PREFLIGHT.max_gravity_sag_m,
@@ -100,6 +102,7 @@ function buildBootstrapPayload() {
         friction_tol: USD_PREFLIGHT.friction_tol,
       },
     },
+    skillMeta,
     templates: {
       spec: specTemplate,
       scorecard: scorecardTemplate,
@@ -120,7 +123,7 @@ async function createServer() {
 
   // Health endpoint
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, service: "real-to-sim-asset", version: "2.0.0" });
+    res.json({ ok: true, service: "real-to-sim-asset", version: "2.1.0" });
   });
 
   // Bootstrap templates, contract metadata, eval cases, and reference docs
@@ -174,15 +177,17 @@ async function createServer() {
   // 3. Static OpenUSD Physics Preflight
   app.post("/api/preflight", (req, res) => {
     try {
-      const { usdText, spec, builderText } = req.body ?? {};
+      const { usdText, spec, builderText, mode } = req.body ?? {};
       if (typeof usdText !== "string" || !usdText.trim()) {
         res.status(400).json({ error: "usdText must be a non-empty OpenUSD (.usda) string" });
         return;
       }
+      const resolvedMode = mode === "static_support" || mode === "dynamic_prop" ? mode : "auto";
       const result = checkUsda(
         usdText,
         spec && typeof spec === "object" ? (spec as Record<string, unknown>) : null,
         typeof builderText === "string" ? builderText : null,
+        resolvedMode,
       );
       res.json(result);
     } catch (err) {
@@ -251,7 +256,7 @@ async function createServer() {
     try {
       const body = (req.body ?? {}) as Partial<ParametricExportConfig>;
       const preset = body.preset ?? "mini_desk";
-      if (!["mini_desk", "cardboard_box", "fabric_frame_box", "roll_cage"].includes(preset)) {
+      if (!["mini_desk", "cardboard_box", "fabric_frame_box", "roll_cage", "flow_roller"].includes(preset)) {
         res.status(400).json({ error: `Unsupported preset: ${String(preset)}` });
         return;
       }
@@ -263,12 +268,17 @@ async function createServer() {
         massKg: Number(body.massKg ?? 26.0),
         slidingMu: Number(body.slidingMu ?? 0.45),
         usdStiffness: body.usdStiffness !== undefined ? Number(body.usdStiffness) : 1_000_000.0,
-        articulated: body.articulated !== undefined ? Boolean(body.articulated) : preset === "mini_desk",
+        articulated:
+          body.articulated !== undefined
+            ? Boolean(body.articulated)
+            : preset === "mini_desk" || preset === "roll_cage" || preset === "flow_roller",
+        mjSolrefTime: body.mjSolrefTime !== undefined ? Number(body.mjSolrefTime) : 0.04,
       };
       const built = buildPresetAsset(cfg);
-      const preflight = checkUsda(built.usda, built.spec, null);
+      const preflight = checkUsda(built.usda, built.spec, null, built.assetMode);
       res.json({
         assetId: built.assetId,
+        assetMode: built.assetMode,
         rootName: built.rootName,
         spec: built.spec,
         usda: built.usda,

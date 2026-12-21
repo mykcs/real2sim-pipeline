@@ -1,34 +1,73 @@
 import { useState } from "react";
-import { BookOpen, CheckCircle2, Play, XCircle } from "lucide-react";
-import type { EvalCase, ReferenceDoc, SelftestReport } from "../types.ts";
+import { BookOpen, Check, CheckCircle2, Copy, Play, Terminal, XCircle } from "lucide-react";
+import type { EvalCase, ReferenceDoc, SelftestReport, SkillContractMeta } from "../types.ts";
 
 interface StandardsPanelProps {
   references: ReferenceDoc[];
   evals: EvalCase[];
+  skillMeta: SkillContractMeta | null;
   selftestReport: SelftestReport | null;
   selftestRunning: boolean;
   onRunSelftest: () => void;
 }
 
+const LOCAL_HANDOFF_TEXT = `HANDOFF_TO_LOCAL — real-to-sim-asset v2.0 → v2.1 本地增量升级任务单
+
+执行位置：本机公开仓库 real-to-sim-asset（严禁触碰私有资产仓）
+目标：保留既有已调通的 Isaac Sim PhysX 逻辑，做小步增量升级并用本机 uv 缓存真机回归验收（暂不 git push）。
+
+1. scripts/r2s_kit/contract.py
+   - 新增 ASSET_MODES = ("static_support", "dynamic_prop")
+   - CollisionPrim 扩展 sphere / capsule（米制全长约定）与 engine_override: Optional[Literal["mujoco_only", "usd_only"]] = None
+   - PhysicsMaterialDef 扩展 mj_solref / mj_solimp / mj_condim=3 / mj_rolling_friction=0.0
+   - JointDef 扩展 limits: Optional[tuple[float, float]] = None、mode="self_locking"|"driven"|"passive_free" 及 JointDef.passive_free(...) 工厂
+
+2. scripts/r2s_kit/exporters.py
+   - export_mujoco / export_usda 按 engine_override 过滤碰撞体，支持 sphere / capsule、柔顺 solref/solimp/condim/rolling 与 passive_free 关节
+   - 维护顶部 PUBLIC_API 与完整类型注解 + 单行 docstring
+
+3. scripts/check_usd_physics_preflight.py & 验证脚本 & scripts/workflow_tools.py
+   - 预检仅对带驱动竖直 prismatic 检重力下沉，放行无驱动 passive_free 自由旋转关节，并支持 --mode dynamic_prop
+   - Isaac Sim 验证脚本对齐 --mode dynamic_prop（0.15 m 跌落稳停 + 侧推滑停）
+   - workflow_tools.py 新增 snapshot-blind 一键生成不可变 spec_blind.json
+
+4. scripts/sync_skill_contract.py（--write / --check）
+   - 自动从 contract.py / exporters.py PUBLIC_API / assets/*.template.json 提取实时契约写入 SKILL.md 围栏区
+   - 严格校验逐字节一致且 SKILL.md <= 450 行
+
+5. scripts/test_r2s_kit.py（临时产物放 /tmp/）
+   - 用本机 uv 缓存的 mujoco / usd-core 跑通 5 项回归：防漂移、升降桌兼容、动态柔顺箱、自由滚轮跨引擎碰撞覆盖、全仓脱敏扫描`;
+
 export function StandardsPanel({
   references,
   evals,
+  skillMeta,
   selftestReport,
   selftestRunning,
   onRunSelftest,
 }: StandardsPanelProps) {
   const [selectedDocId, setSelectedDocId] = useState<string>(references[0]?.id ?? "skill");
+  const [copiedHandoff, setCopiedHandoff] = useState(false);
   const activeDoc = references.find((r) => r.id === selectedDocId) ?? references[0];
+
+  function copyHandoff() {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(LOCAL_HANDOFF_TEXT).then(() => {
+        setCopiedHandoff(true);
+        window.setTimeout(() => setCopiedHandoff(false), 1800);
+      });
+    }
+  }
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Skill v2.0 自动化自检、评测用例与标准文档
+            Skill v2.1 规范文档、本地交接与契约自检
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            一键执行 Skill v2.0 端到端回归自检，查看基准评测用例（<code className="font-mono text-xs">evals/evals.json</code>），并查阅 G0–G3 / P0–P3 分级标准、摩擦先验与 Tech Radar。
+            云端大脑仅需读取 <code className="font-mono text-xs">SKILL.md</code> 单链接即可获取完整工作流与契约骨架；真实 Python 增量改造与 MuJoCo / Isaac Sim PhysX 物理回归由本地执行 Agent 在真实仓库中运行。
           </p>
         </div>
 
@@ -36,19 +75,72 @@ export function StandardsPanel({
           type="button"
           onClick={onRunSelftest}
           disabled={selftestRunning}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0 disabled:opacity-50"
         >
           <Play className="h-3.5 w-3.5" />
           {selftestRunning ? "自检运行中..." : "运行全套自检"}
         </button>
       </div>
 
+      {/* SKILL.md 单链接入口体检条（无胶囊纯文本指标） */}
+      {skillMeta && (
+        <section className="rounded-lg border border-slate-200 bg-white px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm font-semibold text-slate-900">
+              SKILL.md v2.1 单链接入口体检
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+              <span className={skillMeta.withinLimit ? "font-mono font-semibold text-emerald-700" : "font-mono font-semibold text-red-700"}>
+                行数：{skillMeta.lineCount} / {skillMeta.maxLines}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={skillMeta.singleFileEntry ? "text-emerald-700" : "text-red-700"}>
+                {skillMeta.singleFileEntry ? "已启用单链接入口声明" : "缺少单链接入口声明"}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={skillMeta.hasContractFence ? "text-emerald-700" : "text-red-700"}>
+                {skillMeta.hasContractFence ? "AUTO_CONTRACT 围栏就绪" : "缺少 AUTO_CONTRACT 围栏"}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            将本工作区更新后的 <code className="font-mono text-slate-700">SKILL.md</code> 合并回本地 Git 仓库后，在本地执行 <code className="font-mono text-slate-700">python3 scripts/sync_skill_contract.py --write &amp;&amp; python3 scripts/sync_skill_contract.py --check</code> 即可按真实 Python 源码逐字节锁定围栏区块。
+          </p>
+        </section>
+      )}
+
+      {/* 本机执行 Agent 交接卡（HANDOFF_TO_LOCAL） */}
+      <section className="rounded-lg border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Terminal className="h-4 w-4 text-slate-600" />
+            <span>本机 Agent 增量升级交接单（HANDOFF_TO_LOCAL）</span>
+          </div>
+          <button
+            type="button"
+            onClick={copyHandoff}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            {copiedHandoff ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedHandoff ? "已复制交接单" : "复制发给本地 Agent"}
+          </button>
+        </div>
+        <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-relaxed text-slate-700">
+          {LOCAL_HANDOFF_TEXT}
+        </pre>
+      </section>
+
       {/* 自动化自检结果 */}
       <section className="rounded-lg border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <span className="text-sm font-semibold text-slate-900">
-            自动化验证套件（selftest_skill）
-          </span>
+          <div>
+            <span className="text-sm font-semibold text-slate-900">
+              在线契约与结构自检套件（Companion Selftest v2.1）
+            </span>
+            <span className="ml-2 text-xs text-slate-500">
+              仅校核静态结构、契约与脱敏；真机动力学门禁归属本机 MuJoCo 与 GPU Isaac Sim
+            </span>
+          </div>
           {selftestReport ? (
             <span
               className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums ${
@@ -100,7 +192,7 @@ export function StandardsPanel({
           </div>
         ) : (
           <div className="p-6 text-center text-xs text-slate-500">
-            点击右上角「运行全套自检」，自动验证模板防漂移、参数化多引擎导出、低刚度重力下沉拦截、隐私路径脱敏、盲推反思与资产包审计。
+            点击右上角「运行全套自检」，自动验证 SKILL.md 单链接入口与行数红线、升降桌向后兼容、动态柔顺布箱、自由滚轮跨引擎碰撞覆盖、盲推反思及隐私脱敏扫描。
           </div>
         )}
       </section>

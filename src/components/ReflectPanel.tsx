@@ -64,12 +64,43 @@ const DEFAULT_ISAAC_ARTICULATED = JSON.stringify(
   2,
 );
 
+const BOX_BLIND_SPEC = JSON.stringify(
+  {
+    asset_mode: "dynamic_prop",
+    dimensions: {
+      overall: {
+        length_x_m: { value: 0.55, source: "estimated" },
+        depth_y_m: { value: 0.36, source: "estimated" },
+        height_z_m: { value: 0.32, source: "estimated" },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const BOX_MEASURED_SPEC = JSON.stringify(
+  {
+    asset_mode: "dynamic_prop",
+    dimensions: {
+      overall: {
+        length_x_m: { value: 0.60, source: "measured" },
+        depth_y_m: { value: 0.40, source: "measured" },
+        height_z_m: { value: 0.35, source: "measured" },
+      },
+    },
+  },
+  null,
+  2,
+);
+
 export function ReflectPanel({ templateScorecard, onApplyScorecard }: ReflectPanelProps) {
   const [subMode, setSubMode] = useState<"reflect" | "isaac">("reflect");
 
   // 盲推反思状态
   const [oldSpecText, setOldSpecText] = useState(DEFAULT_BLIND_SPEC);
   const [newSpecText, setNewSpecText] = useState(DEFAULT_MEASURED_SPEC);
+  const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
   const [reflectResult, setReflectResult] = useState<ReflectResponse | null>(null);
   const [reflectErr, setReflectErr] = useState<string | null>(null);
 
@@ -84,13 +115,28 @@ export function ReflectPanel({ templateScorecard, onApplyScorecard }: ReflectPan
     void runSanitizeAction();
   }, [templateScorecard]);
 
-  async function runReflectAction() {
+  function freezeBlindSnapshot() {
+    setOldSpecText(newSpecText);
+    setSnapshotNotice("已将当前 spec.json 冻结为不可变盲猜基线 spec_blind.json（对应 workflow_tools.py snapshot-blind）");
+    window.setTimeout(() => setSnapshotNotice(null), 3000);
+  }
+
+  function loadSample(kind: "desk" | "box") {
+    const oldTxt = kind === "box" ? BOX_BLIND_SPEC : DEFAULT_BLIND_SPEC;
+    const newTxt = kind === "box" ? BOX_MEASURED_SPEC : DEFAULT_MEASURED_SPEC;
+    setOldSpecText(oldTxt);
+    setNewSpecText(newTxt);
+    setSnapshotNotice(null);
+    void runReflectAction(oldTxt, newTxt);
+  }
+
+  async function runReflectAction(oldRaw = oldSpecText, newRaw = newSpecText) {
     setReflectErr(null);
     let oldObj: unknown;
     let newObj: unknown;
     try {
-      oldObj = JSON.parse(oldSpecText);
-      newObj = JSON.parse(newSpecText);
+      oldObj = JSON.parse(oldRaw);
+      newObj = JSON.parse(newRaw);
     } catch (err) {
       setReflectErr(err instanceof Error ? err.message : "JSON 语法格式错误");
       return;
@@ -144,7 +190,7 @@ export function ReflectPanel({ templateScorecard, onApplyScorecard }: ReflectPan
             盲推 vs 实测反思与 Isaac 证据脱敏
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Track 1（<code className="font-mono text-xs">S2_REFLECT</code>）自动核算视频盲推与卷尺实测的带符号偏差并输出联动修正清单；同时支持 GPU 服务器 Isaac Sim PhysX 体检日志隐私脱敏。
+            Track 1（<code className="font-mono text-xs">S1 → S2_REFLECT</code>）在落盘只读盲猜基线 <code className="font-mono text-xs">spec_blind.json</code> 后自动核算带符号偏差并输出联动修正清单；同时支持 GPU 服务器 Isaac Sim PhysX 证据隐私脱敏。
           </p>
         </div>
 
@@ -172,10 +218,31 @@ export function ReflectPanel({ templateScorecard, onApplyScorecard }: ReflectPan
 
       {subMode === "reflect" ? (
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-slate-500">反思样例：</span>
+              <button
+                type="button"
+                onClick={() => loadSample("desk")}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700 hover:border-slate-300"
+              >
+                升降桌盲推反思
+              </button>
+              <button
+                type="button"
+                onClick={() => loadSample("box")}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700 hover:border-slate-300"
+              >
+                框架布箱盲推反思
+              </button>
+            </div>
+            {snapshotNotice && <span className="font-mono text-emerald-700">{snapshotNotice}</span>}
+          </div>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="flex flex-col rounded-lg border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-900">
-                1. 视频盲推初版（spec_blind.json）
+                1. 视频盲推只读基线（spec_blind.json）
               </div>
               <textarea
                 value={oldSpecText}
@@ -186,8 +253,15 @@ export function ReflectPanel({ templateScorecard, onApplyScorecard }: ReflectPan
             </div>
 
             <div className="flex flex-col rounded-lg border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-900">
-                2. 现场实测规格（spec.json）
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+                <span className="text-xs font-semibold text-slate-900">2. 当前 / 实测规格（spec.json）</span>
+                <button
+                  type="button"
+                  onClick={freezeBlindSnapshot}
+                  className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                >
+                  冻结为 spec_blind.json 快照
+                </button>
               </div>
               <textarea
                 value={newSpecText}

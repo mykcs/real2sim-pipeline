@@ -40,6 +40,7 @@ export default function App() {
   const [handedOffScorecard, setHandedOffScorecard] = useState<string | null>(null);
   const [handedOffUsda, setHandedOffUsda] = useState<string | null>(null);
   const [handedOffSpecJson, setHandedOffSpecJson] = useState<string | null>(null);
+  const [handedOffMode, setHandedOffMode] = useState<"auto" | "static_support" | "dynamic_prop">("auto");
   const [handedOffBundle, setHandedOffBundle] = useState<{ assetName: string; files: AuditFileItem[] } | null>(null);
 
   // Self-test state
@@ -78,9 +79,10 @@ export default function App() {
     }
   }
 
-  function handleSendToPreflight(usda: string, specJson: string) {
+  function handleSendToPreflight(usda: string, specJson: string, mode: "auto" | "static_support" | "dynamic_prop" = "auto") {
     setHandedOffUsda(usda);
     setHandedOffSpecJson(specJson);
+    setHandedOffMode(mode);
     setActiveTab("preflight");
   }
 
@@ -234,7 +236,11 @@ export default function App() {
           )}
 
           {activeTab === "preflight" && (
-            <PreflightPanel incomingUsda={handedOffUsda} incomingSpecJson={handedOffSpecJson} />
+            <PreflightPanel
+              incomingUsda={handedOffUsda}
+              incomingSpecJson={handedOffSpecJson}
+              incomingMode={handedOffMode}
+            />
           )}
 
           {activeTab === "exporter" && (
@@ -254,6 +260,7 @@ export default function App() {
             <StandardsPanel
               references={bootstrap?.references ?? []}
               evals={bootstrap?.evals?.evals ?? []}
+              skillMeta={bootstrap?.skillMeta ?? null}
               selftestReport={selftestReport}
               selftestRunning={selftestRunning}
               onRunSelftest={() => void runSelftest()}
