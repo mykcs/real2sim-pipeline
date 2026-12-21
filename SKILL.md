@@ -1,6 +1,6 @@
 ---
 name: real-to-sim-asset
-description: Use when creating or upgrading physics-reliable (G2/P2) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation. Do NOT use for general 3D art rendering or unrelated coding tasks.
+description: Use when creating or upgrading physics-reliable (G2/P2, and optional P2->P3 micro-interaction calibration) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation. Do NOT use for general 3D art rendering or unrelated coding tasks.
 ---
 
 # Real-to-Sim Asset Skill (v2.1 · `/no-prose`)
@@ -57,6 +57,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
     4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
+  - **可选 `P2 → P3` 真机微标定（不提前内卷）**：仅当真机部署暴露出明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本，按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验并运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured` 并收窄 `DR`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
 ## 2. Split-Brain Handoff Rule (Cloud Brain ↔ Local Executor)
@@ -67,6 +68,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
 - Read `references/gp-standards-and-gates.md` ONLY when calibrating G0–G3 / P0–P3 grade boundaries.
 - Read `references/friction-and-dr-priors.md` ONLY when choosing nominal unmeasured friction values or `RL DR` ranges.
 - Read `references/tech-radar.md` ONLY when justifying why a geometry backend (Python CAD vs Sculta vs Blender vs 3DGS) was chosen or rejected.
+- Read `references/p2-to-p3-calibration.md` ONLY when real-robot deployment exposes a contact mismatch (slipping, slide distance error, roller drag, soft-box squeeze) and you are upgrading an asset from `P2` to `P3`.
 
 ## 4. Embedded v2.1 Contract & Exporter Signatures (Auto-Synced)
 

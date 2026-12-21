@@ -77,6 +77,12 @@ function buildBootstrapPayload() {
       content: safeReadText("references/friction-and-dr-priors.md"),
     },
     {
+      id: "p2-to-p3",
+      title: "P2 → P3 受控微交互标定协议",
+      filename: "references/p2-to-p3-calibration.md",
+      content: safeReadText("references/p2-to-p3-calibration.md"),
+    },
+    {
       id: "tech-radar",
       title: "技术演进雷达（Tech Radar）",
       filename: "references/tech-radar.md",

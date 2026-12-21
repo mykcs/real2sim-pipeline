@@ -16,16 +16,17 @@ Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物�
 - [scripts/check_usd_physics_preflight.py](./scripts/check_usd_physics_preflight.py) — 本地快速 `OpenUSD` 物理预检（支持 `--mode auto|static_support|dynamic_prop`，校核 Prim 命名、惯量配对、物理材质绑定、摩擦一致性、竖直驱动 `prismatic` 重力下沉，放行 `passive_free` 自由关节，并按需调用 `usdchecker`）
 - [scripts/run_physics_gate.py](./scripts/run_physics_gate.py) — `MuJoCo` 500 Hz（`dt=0.002 s`）确定性物理体检（含 `static_support` 静置/顶载与 `dynamic_prop` 静置/跌落/侧推/双箱堆叠）
 - [scripts/verify_asset.py](./scripts/verify_asset.py) — 一键本地体检总闸（串联预检 → `MuJoCo` 500 Hz → 资产包审计 → Scorecard 同步 → 渲染 `DELIVERY_CARD.md`）
+- [scripts/calibrate_p2_to_p3.py](./scripts/calibrate_p2_to_p3.py) — 可选 `P2 → P3` 受控微交互标定计算器（支持斜面起滑静摩擦 `tilt`、轻推滑停动摩擦 `slide`、流利条滚轮阻力 `roller`、软箱侧壁轻压 `squeeze`，输出 `evidence/p3_calibration.json` 并一键回填 `spec.json` 与 `delta_ledger`）
 - [scripts/audit_asset_bundle.py](./scripts/audit_asset_bundle.py) — 如实汇报资产包总大小（建议 `<= 100 MB`，超限仅作软提醒 `WARN`）、核验必需产物、禁用文件（`.exr` / 大视频）与隐私泄露扫描
 - [scripts/workflow_tools.py](./scripts/workflow_tools.py) — `snapshot-blind`（盲猜基线保护）、`reflect`（偏差核算与联动清单）、`sanitize-isaac`（Isaac 证据脱敏合并）、`sync` 与状态徽章
 - [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — 校验 `provenance_scorecard.json` 并渲染带双引擎完工状态的 `DELIVERY_CARD.md`
-- [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 五项自动化回归测试（契约同步、升降桌向后兼容、动态柔顺布箱、自由滚轮与跨引擎碰撞覆盖、全仓隐私扫描）
+- [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 七项自动化回归测试（契约同步、升降桌向后兼容、动态柔顺布箱、自由滚轮与跨引擎碰撞覆盖、全仓隐私扫描、v2.1 政策与一键总闸、`P2 → P3` 标定计算器）
 - [scripts/selftest_skill.py](./scripts/selftest_skill.py) — v2.0 向后兼容自检脚本
 
 ## 规范文档、模板与评测
 
 - [AGENTS.md](./AGENTS.md) — 给所有 AI Agent 的仓库协作边界说明（Python Skill 与伴生网页工作台的分工规则）
-- [references/](./references) — `G0–G3` / `P0–P3` 分级标准、材质摩擦与 `RL DR` 先验区间、建模后端选型雷达
+- [references/](./references) — `G0–G3` / `P0–P3` 分级标准、材质摩擦与 `RL DR` 先验区间、`P2 → P3` 受控微交互标定协议（`p2-to-p3-calibration.md`）、建模后端选型雷达
 - [assets/](./assets) — `spec.template.json` 与 `provenance_scorecard.template.json` 模板
 - [evals/evals.json](./evals/evals.json) — 评测用例集
 - [隐私与权限.md](./隐私与权限.md) — 公开内容边界与隐私脱敏红线

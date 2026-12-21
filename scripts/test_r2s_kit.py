@@ -2,13 +2,14 @@
 """Automated regression suite for real-to-sim-asset Skill v2.1.
 
 All temporary test artifacts are written strictly inside /tmp (never mutates repo).
-Runs 6 regression gates:
+Runs 7 regression gates:
   T1: sync_skill_contract.py --check (byte-exact lock + <=200 prose / <=450 total)
   T2: Lifting-desk backward compatibility (static_support + sag preflight + snapshot-blind/reflect/sync)
   T3: Dynamic compliant box (dynamic_prop + mj_solref + freejoint / PhysicsRigidBodyAPI)
   T4: Free-spinning roller & cross-engine collision override (passive_free + sphere/cylinder/capsule)
   T5: Full-repo privacy & desensitization scan
   T6: v2.1 policy gates (<=100 MB soft WARN, >=6-char method rationale, ai_imagination_synthetic, verify_asset.py)
+  T7: P2 -> P3 micro-interaction calibration tool (tilt, slide, roller, squeeze, spec/scorecard update)
 
 When numpy / mujoco are installed locally (e.g. via uv), T2/T3/T4 automatically execute
 full exporters.py generation AND live MuJoCo 500 Hz physics gates. When numpy / mujoco are
@@ -487,6 +488,90 @@ def test_6_v21_policy_and_verify_harness(tmp: Path) -> str:
     return "PASS (<=100 MB soft WARN, >=6-char rationale gate, ai_imagination_synthetic, verify_asset.py)"
 
 
+def test_7_p2_to_p3_calibration(tmp: Path) -> str:
+    ver = tmp / "p3-box-001" / "versions" / "v0.3"
+    (ver / "source").mkdir(parents=True)
+    (ver / "evidence").mkdir(parents=True)
+    spec_p = ver / "source/spec.json"
+    spec_p.write_text(
+        json.dumps(
+            {
+                "friction": {
+                    "static_mu": {"value": 0.65, "source": "assumed", "note": "P2 prior"},
+                    "sliding_mu": {"value": 0.60, "source": "assumed", "note": "P2 prior"},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    sc_p = ver / "provenance_scorecard.json"
+    shutil.copy2(ROOT / "assets/provenance_scorecard.template.json", sc_p)
+    ev_p = ver / "evidence/p3_calibration.json"
+    cal = str(ROOT / "scripts/calibrate_p2_to_p3.py")
+
+    # Reject fewer than 3 trials unless --allow-fewer-trials is passed
+    too_few = _run(
+        [sys.executable, cal, "tilt", "--contact-pair", "box vs table", "--angles-deg", "25.0,26.0"],
+        expect_ok=False,
+    )
+    assert too_few.returncode != 0, "calibrate_p2_to_p3 must reject <3 trials by default"
+
+    # Run all 4 micro-experiments into a single evidence JSON + spec + scorecard
+    _run(
+        [
+            sys.executable, cal, "tilt",
+            "--contact-pair", "cardboard_box vs tabletop",
+            "--ramp-length", "0.60",
+            "--heights", "0.28,0.30,0.29,0.31",
+            "--output", str(ev_p),
+            "--apply-spec", str(spec_p),
+            "--scorecard", str(sc_p),
+        ]
+    )
+    _run(
+        [
+            sys.executable, cal, "slide",
+            "--contact-pair", "cardboard_box vs tabletop",
+            "--pairs", "0.42:0.55,0.45:0.57,0.40:0.54",
+            "--output", str(ev_p),
+            "--apply-spec", str(spec_p),
+            "--scorecard", str(sc_p),
+        ]
+    )
+    _run(
+        [
+            sys.executable, cal, "roller",
+            "--contact-pair", "cardboard_box vs flow_rack_rollers",
+            "--angle-deg", "4.0",
+            "--pairs", "0.80:1.25,0.80:1.22,0.80:1.28",
+            "--output", str(ev_p),
+            "--apply-spec", str(spec_p),
+        ]
+    )
+    _run(
+        [
+            sys.executable, cal, "squeeze",
+            "--contact-pair", "fabric_box_sidewall vs gripper_pad",
+            "--load-kg", "1.5",
+            "--box-mass-kg", "1.2",
+            "--deflections-mm", "6.0,6.5,5.8",
+            "--output", str(ev_p),
+            "--apply-spec", str(spec_p),
+        ]
+    )
+
+    ev = json.loads(ev_p.read_text(encoding="utf-8"))
+    assert len(ev["experiments"]) == 4, f"Expected 4 merged calibration records, got {len(ev['experiments'])}"
+    spec = json.loads(spec_p.read_text(encoding="utf-8"))
+    assert spec["friction"]["static_mu"]["source"] == "measured"
+    assert spec["friction"]["sliding_mu"]["source"] == "measured"
+    assert spec["friction"]["rolling_mu"]["source"] == "measured"
+    assert spec["compliance"]["mj_solref"]["source"] == "measured"
+    # Verify updated scorecard still passes strict render_delivery_card validation
+    _run([sys.executable, str(ROOT / "scripts/render_delivery_card.py"), "--scorecard", str(sc_p), "--validate-only"])
+    return "PASS (tilt + slide + roller + squeeze, >=3-trial guard, spec/scorecard/evidence sync)"
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="r2s_v21_test_"))
     try:
@@ -498,6 +583,7 @@ def main() -> int:
             ("T4_free_roller_and_override", test_4_free_roller_and_cross_engine_override(tmp)),
             ("T5_repo_privacy_scan", test_5_repo_privacy_scan()),
             ("T6_v21_policy_and_verify_harness", test_6_v21_policy_and_verify_harness(tmp)),
+            ("T7_p2_to_p3_calibration", test_7_p2_to_p3_calibration(tmp)),
         ]
         for tid, msg in results:
             print(f"[OK] {tid}: {msg}")
