@@ -373,7 +373,7 @@ def test_5_repo_privacy_scan() -> str:
         ("private_repo_ref", re.compile(re.escape("eden-sim-assets" + "-self"), re.IGNORECASE)),
     ]
     targets: List[Path] = []
-    for rel in ("SKILL.md", "README.md", "隐私与权限.md"):
+    for rel in ("SKILL.md", "README.md", "AGENTS.md", "隐私与权限.md"):
         p = ROOT / rel
         if p.exists():
             targets.append(p)

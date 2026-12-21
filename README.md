@@ -21,10 +21,15 @@ Real-to-Sim Asset Skill v2.1 (`/no-prose` single-file Cloud Brain entry) for pro
 
 ## References, templates and evals
 
+- [AGENTS.md](./AGENTS.md) — repository rules for AI agents (Python Skill vs companion web workbench boundaries)
 - [references/](./references) — G0–G3/P0–P3 definitions, friction & domain-randomization priors, modeling backend trade-offs
 - [assets/](./assets) — `spec.template.json` and `provenance_scorecard.template.json`
 - [evals/evals.json](./evals/evals.json) — evaluation cases
 - [隐私与权限.md](./隐私与权限.md) — public content boundaries and contribution rules
+
+## Companion web workbench (intentional root files)
+
+The root directory intentionally keeps 8 frontend/server entries (`src/`, `server.ts`, `package.json`, `vite.config.ts`, `index.html`, `tsconfig.json`, `bun.lock`, `metadata.json`) so this repository can be opened, edited, and previewed directly in AI Studio Build. They do **not** affect the pure-Python Skill runtime; `SKILL.md` + `scripts/` remain the single source of truth for asset generation and dual-engine physics verification. Do not delete or move these files into a subfolder if AI Studio Build sync is still used.
 
 ## Quick verification
 
