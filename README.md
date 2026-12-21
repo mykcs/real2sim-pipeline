@@ -1,21 +1,23 @@
 # real-to-sim-asset
 
-Real-to-Sim Asset Skill v2.0 (`/no-prose` code-first edition) for producing reproducible G2/P2 simulation assets (OpenUSD + MuJoCo MJCF + GLB + transparent delivery card) from capture videos, with a guided blind-then-reflect workflow and mandatory dual-engine verification (MuJoCo + native Isaac Sim PhysX).
+Real-to-Sim Asset Skill v2.1 (`/no-prose` single-file Cloud Brain entry) for producing reproducible G2/P2 simulation assets (OpenUSD + MuJoCo MJCF + GLB + transparent delivery card) across `static_support` (tables, racks, cage doors, flow-rack rollers) and `dynamic_prop` (cardboard boxes, compliant frame fabric boxes), with a guided blind-then-reflect workflow and mandatory dual-engine verification (MuJoCo + native Isaac Sim PhysX).
 
-## Cloud-brain entry (2 files)
+## Cloud-brain entry (single file)
 
-- [SKILL.md](./SKILL.md) — guided S0–S4 workflow, routing, split-brain handoff and hard commands
-- [scripts/r2s_kit/contract.py](./scripts/r2s_kit/contract.py) — typed schemas, method disclosure keys and USD physics preflight thresholds
+- [SKILL.md](./SKILL.md) — guided `S0–S4` workflow, split-brain handoff, hard commands, AND auto-synced §4 contract block (all 6 Dataclasses, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas locked via `sync_skill_contract.py`)
 
 ## Toolkit and scripts
 
-- [scripts/r2s_kit/exporters.py](./scripts/r2s_kit/exporters.py) — reusable NumPy geometry builders and OpenUSD/MJCF/GLB/PNG exporters
-- [scripts/check_usd_physics_preflight.py](./scripts/check_usd_physics_preflight.py) — fast static USD checks (prim names, inertia, physics materials, friction parity, gravity sag, usdchecker)
-- [scripts/run_physics_gate.py](./scripts/run_physics_gate.py) — deterministic MuJoCo 500 Hz static/dynamic probes
+- [scripts/r2s_kit/contract.py](./scripts/r2s_kit/contract.py) — typed schemas (`ASSET_MODES`, `CollisionPrim` sphere/capsule & `engine_override`, `PhysicsMaterialDef` compliant/rolling fields, `JointDef.passive_free`), method disclosure keys and USD preflight thresholds
+- [scripts/r2s_kit/exporters.py](./scripts/r2s_kit/exporters.py) — reusable NumPy geometry builders (`make_box`, `make_cylinder`, `make_sphere`, `make_capsule`, `make_rounded_rect_prism`, `make_prism_xz`) and OpenUSD/MJCF/GLB/PNG exporters
+- [scripts/sync_skill_contract.py](./scripts/sync_skill_contract.py) — deterministic `--write` / `--check` syncer that locks `SKILL.md` §4 against live Python contracts and templates (`<= 200` prose lines, `<= 450` total lines)
+- [scripts/check_usd_physics_preflight.py](./scripts/check_usd_physics_preflight.py) — fast static USD checks (`--mode auto|static_support|dynamic_prop`, prim names, inertia, physics materials, friction parity, vertical driven prismatic gravity sag, `passive_free` allowance, `usdchecker`)
+- [scripts/run_physics_gate.py](./scripts/run_physics_gate.py) — deterministic MuJoCo 500 Hz `static_support` & `dynamic_prop` probes
 - [scripts/audit_asset_bundle.py](./scripts/audit_asset_bundle.py) — bundle size, required artifacts, forbidden files and privacy scan
-- [scripts/workflow_tools.py](./scripts/workflow_tools.py) — status badge, blind-vs-measured reflection, Isaac evidence sanitization and scorecard sync
-- [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — validates the scorecard and renders the delivery card with dual-engine status banner
-- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — one-command skill self-test
+- [scripts/workflow_tools.py](./scripts/workflow_tools.py) — `snapshot-blind`, `reflect`, `sanitize-isaac`, `sync`, and `status` badge
+- [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — validates the scorecard and renders `DELIVERY_CARD.md` with dual-engine status banner
+- [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 regression suite (contract sync, desk backward compat, dynamic compliant box, free roller + cross-engine collision override, full-repo privacy scan)
+- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — legacy v2.0 compatibility self-test
 
 ## References, templates and evals
 
@@ -28,7 +30,8 @@ Real-to-Sim Asset Skill v2.0 (`/no-prose` code-first edition) for producing repr
 
 ```bash
 python3 -m py_compile scripts/r2s_kit/*.py scripts/*.py
-python3 scripts/selftest_skill.py
+python3 scripts/sync_skill_contract.py --check
+python3 scripts/test_r2s_kit.py
 ```
 
 MuJoCo PASS without native Isaac Sim PhysX is visibly stamped as an unfinished draft; both engines PASS for graduation.
