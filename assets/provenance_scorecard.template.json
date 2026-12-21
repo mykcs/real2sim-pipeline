@@ -2,236 +2,84 @@
   "schema_version": "1.0",
   "asset": {
     "asset_id": "example-asset-001",
-    "label": "示例仿真资产",
+    "label": "示例资产",
     "version": "v0.1",
     "source_class": "real",
     "creation_mode": "blind_video_inference",
-    "creation_mode_note": "依据真机采集视频关键帧与透视估计尺寸建立首版；未做现场接触实测。",
-    "geometry_grade": "G1",
-    "physics_grade": "P1",
+    "creation_mode_note": "先基于视频盲推初版，后续再由实测尺寸核算偏差并修正。",
+    "geometry_grade": "G2",
+    "physics_grade": "P2",
     "version_tag": "candidate",
-    "bundle_size_mb": 1.5,
-    "produced_at": "2026-12-20"
+    "bundle_size_mb": 0.0,
+    "produced_at": "2026-12-21"
   },
   "methods": [
-    {
-      "key": "video_frame_extraction",
-      "name": "视频抽帧解析",
-      "status": "adopted",
-      "note": "从采集视频抽取正面/侧面/俯视关键帧，结合已知参照物估算外廓尺寸。"
-    },
-    {
-      "key": "forensic_model_or_standard_part_inference",
-      "name": "侦探级型号/标准件反推",
-      "status": "not_adopted",
-      "note": "本资产未获得可确认的工业型号铭牌或标准件规格，暂不冒充实测型号。"
-    },
-    {
-      "key": "geometry_pure_python_cad",
-      "name": "几何建模后端：纯 Python 参数化 CAD",
-      "status": "adopted",
-      "note": "版本目录 source/ 保留 Python 生成脚本，读取 spec.json 输出解析碰撞基元与视觉几何，便于 DR 与尺寸复核。"
-    },
-    {
-      "key": "geometry_sculta",
-      "name": "几何建模后端：Sculta（Rust 无头 B-rep / GLB）",
-      "status": "not_adopted",
-      "note": "本版结构以参数化箱体/圆柱为主，纯 Python 已足够；Sculta 为 GPL-3.0 且不支持关节/USD/MJCF/PBR，仅在复杂刚体视觉部件时试用。"
-    },
-    {
-      "key": "geometry_headless_blender",
-      "name": "几何建模后端：Headless Blender（bpy）",
-      "status": "not_adopted",
-      "note": "本版无复杂曲面外壳，无需引入 Blender 重依赖。"
-    },
-    {
-      "key": "geometry_3d_scan_or_3dgs",
-      "name": "几何建模后端：3D 扫描 / 3DGS",
-      "status": "not_applicable",
-      "note": "当前为 G1 参数化资产，3DGS 仅考虑用于大场景背景视觉增强，不进入碰撞体或资产版本目录。"
-    },
-    {
-      "key": "surface_pbr_texture",
-      "name": "表面 PBR 纹理",
-      "status": "not_adopted",
-      "note": "本版仅使用 displayColor 基色，未扫描实拍纹理；贴图上限 1024px 留待 G2 视觉升级。"
-    },
-    {
-      "key": "analytic_collision_separation",
-      "name": "解析碰撞分离",
-      "status": "adopted",
-      "note": "视觉网格与解析碰撞基元分离；动力学刚体显式记录质量与惯量，避免扫描网格凸包不稳定。"
-    },
-    {
-      "key": "compliant_deformable_contact_approximation",
-      "name": "柔顺/易形变接触近似",
-      "status": "not_applicable",
-      "note": "本资产按刚性静态/刚体处理，无易形变包覆部件。"
-    },
-    {
-      "key": "mujoco_physics_gate",
-      "name": "MuJoCo 确定性物理体检",
-      "status": "adopted",
-      "note": "以 run_physics_gate.py 在 dt=0.002 s（500 Hz）无头运行静态门禁并记录实测指标。"
-    },
-    {
-      "key": "isaac_native_physx",
-      "name": "Isaac 原生 PhysX",
-      "status": "not_adopted",
-      "note": "本机无 Isaac Sim / GPU 环境，未运行原生 PhysX；状态如实保持 NOT_RUN，严禁标为 PASS。"
-    }
+    { "key": "video_frame_extraction", "name": "视频抽帧解析", "status": "adopted", "note": "说明抽帧视角与提取到的关键结构特征。" },
+    { "key": "forensic_model_or_standard_part_inference", "name": "侦探级型号/标准件反推", "status": "not_adopted", "note": "未见品牌铭牌，不强行锚定型号。" },
+    { "key": "geometry_pure_python_cad", "name": "几何建模后端：纯 Python 参数化 CAD", "status": "adopted", "note": "调用 scripts/r2s_kit 统一导出 USD / MJCF / GLB。" },
+    { "key": "geometry_sculta", "name": "几何建模后端：Sculta（Rust 无头 B-rep / GLB）", "status": "not_adopted", "note": "规则工业件无需 B-rep 外部子工具。" },
+    { "key": "geometry_headless_blender", "name": "几何建模后端：Headless Blender（bpy）", "status": "not_adopted", "note": "无复杂有机曲面，保持零重依赖。" },
+    { "key": "geometry_3d_scan_or_3dgs", "name": "几何建模后端：3D 扫描 / 3DGS", "status": "not_adopted", "note": "前景交互件需解析碰撞与域随机化，不采用 3DGS。" },
+    { "key": "surface_pbr_texture", "name": "表面 PBR 纹理", "status": "adopted", "note": "使用 <=1024px 轻量 PNG 贴图（零 EXR）。" },
+    { "key": "analytic_collision_separation", "name": "解析碰撞分离", "status": "adopted", "note": "视觉网格与解析盒/圆柱碰撞体 100% 分离，绑定 UsdPhysicsMaterial。" },
+    { "key": "compliant_deformable_contact_approximation", "name": "柔顺 / 易形变接触近似", "status": "not_applicable", "note": "刚体结构，不适用柔性接触近似。" },
+    { "key": "mujoco_physics_gate", "name": "MuJoCo 确定性物理体检（必考）", "status": "adopted", "note": "执行 run_physics_gate.py（500 Hz, dt=0.002 s）。" },
+    { "key": "isaac_native_physx", "name": "Isaac Sim 原生 PhysX 体检（必考）", "status": "not_adopted", "note": "待上传 GPU 服务器执行原生 Isaac Sim PhysX 必考项（当前 NOT_RUN，属半成品草稿）。" }
   ],
   "external_inputs": {
     "training_critical": [
-      {
-        "key": "overall_dimensions_measured",
-        "item": "外廓长宽高实测（L×W×H）",
-        "status": "collected",
-        "source": "measured",
-        "note": "请替换为卷尺/图纸实测值；若来自视频盲推请改为 estimated。"
-      },
-      {
-        "key": "support_surface_heights",
-        "item": "操作面 / 层板高度",
-        "status": "collected",
-        "source": "measured",
-        "note": "记录关键支承面相对地面高度，供放置与抓取规划使用。"
-      },
-      {
-        "key": "mass_empty_loaded",
-        "item": "空载 / 满载质量",
-        "status": "pending",
-        "source": "assumed",
-        "note": "尚未独立称重，当前为初始假设值；需要时补实测。"
-      },
-      {
-        "key": "movable_joint_travel",
-        "item": "可动关节行程",
-        "status": "not_applicable",
-        "source": "estimated",
-        "note": "本资产为静态支承件，无主动关节；若后续升级机构需补行程实测。"
-      },
-      {
-        "key": "deformable_contact_features",
-        "item": "易形变 / 接触特征",
-        "status": "collected",
-        "source": "estimated",
-        "note": "刚性接触为主；未观测到明显大形变包覆。"
-      },
-      {
-        "key": "load_capacity_unverified",
-        "item": "承重/承载能力（50–60 kg 未验证假设）",
-        "status": "pending",
-        "source": "assumed",
-        "note": "50–60 kg 为未验证假设，不得当作实测承载，仅供规划参考。"
-      }
+      { "key": "overall_dimensions_measured", "item": "外廓尺寸（长 × 宽 × 高）", "status": "pending", "source": "estimated", "note": "待卷尺实测核对并运行 reflect 核算偏差。" },
+      { "key": "support_surface_heights", "item": "操作面 / 支承面高度", "status": "pending", "source": "estimated", "note": "待实测确认。" },
+      { "key": "mass_empty_loaded", "item": "空载 / 满载质量", "status": "pending", "source": "assumed", "note": "未称重，训练请开启 mass_scale DR。" },
+      { "key": "movable_joint_travel", "item": "可动关节行程", "status": "not_applicable", "source": "estimated", "note": "按实际机构填写。" },
+      { "key": "deformable_contact_features", "item": "易形变 / 柔顺接触特征", "status": "not_applicable", "source": "estimated", "note": "刚体结构。" },
+      { "key": "surface_friction", "item": "表面滑动摩擦系数", "status": "pending", "source": "assumed", "note": "未实测，训练请开启推荐 friction DR。" },
+      { "key": "load_capacity_unverified", "item": "承重 / 承载能力（50–60 kg 未验证假设）", "status": "pending", "source": "assumed", "note": "50-60 kg 静载能力仅为行业未验证假设（unverified assumption），非实测认证。" }
     ],
     "non_training_details": [
-      {
-        "key": "chamfers_fillets",
-        "item": "倒角 / 圆角",
-        "status": "pending",
-        "source": "estimated",
-        "note": "对当前搬运策略与接触稳定性影响低，可后补。"
-      },
-      {
-        "key": "weld_fasteners",
-        "item": "焊缝 / 紧固件",
-        "status": "pending",
-        "source": "estimated",
-        "note": "非训练关键细节，当前用简化几何代替。"
-      },
-      {
-        "key": "logos_stickers",
-        "item": "外观 Logo / 贴纸",
-        "status": "pending",
-        "source": "assumed",
-        "note": "对当前搬运策略低影响，供合作物流方快速排优先级。"
-      }
+      { "key": "chamfers_fillets", "item": "倒角 / 圆角", "status": "pending", "source": "estimated", "note": "外观细节，对操作训练影响低。" },
+      { "key": "weld_fasteners", "item": "焊缝 / 紧固件", "status": "pending", "source": "estimated", "note": "外观细节。" },
+      { "key": "logos_stickers", "item": "外观 Logo / 铭牌", "status": "pending", "source": "assumed", "note": "不影响仿真物理接口。" }
     ]
   },
   "delta_ledger": [
     {
-      "item": "示例外廓深度（基准估算 vs 参考实测）",
-      "metric": "overall_depth_m",
+      "item": "overall_height_z",
+      "metric": "默认高度",
       "unit": "m",
-      "baseline_label": "视频盲建估算",
-      "baseline_value": 0.7,
-      "reference_label": "采集实测锁定",
-      "reference_value": 0.72,
-      "note": "示例对照项；请替换为真实基准与参考数据。"
+      "baseline_label": "blind_draft",
+      "baseline_value": 0.8,
+      "reference_label": "measured",
+      "reference_value": 0.8,
+      "note": "拿到实测尺寸后由 workflow_tools.py reflect 自动更新。"
     }
   ],
   "delta_flag_threshold_pct": 5.0,
   "physics_gate": {
-    "mujoco_version": "4.2.0",
+    "mujoco_version": "NOT_RUN",
     "mode": "static_support",
     "dt_s": 0.002,
-    "overall_status": "PASS",
+    "overall_status": "NOT_RUN",
     "isaac_native_physx": "NOT_RUN",
     "isaac_evidence": "",
     "tests": [
-      {
-        "test_id": "T1_rest_3s",
-        "status": "PASS",
-        "summary": "空载静置 3 s 无 NaN、无发散，可动关节无自发漂移。",
-        "metrics": {
-          "steps": 1500,
-          "dt_s": 0.002,
-          "max_movable_joint_drift": 0.0,
-          "max_free_body_drift_m": 0.0
-        }
-      },
-      {
-        "test_id": "T2_top_load_stability",
-        "status": "PASS",
-        "summary": "标准测试箱自上部落稳于支承面，末 1 s 漂移/抖动/角速度均低于阈值。",
-        "metrics": {
-          "steps": 1500,
-          "support_z_m": 0.88,
-          "final_box_bottom_z_m": 0.87994,
-          "xy_drift_last_1s_m": 0.00000015,
-          "z_jitter_last_1s_m": 0.0,
-          "max_angular_speed_last_1s_rad_s": 0.000000002
-        }
-      }
+      { "test_id": "T1_rest_3s", "status": "NOT_RUN", "summary": "待本地执行 run_physics_gate.py。", "metrics": {} },
+      { "test_id": "T2_top_load_stability", "status": "NOT_RUN", "summary": "待本地执行 2.2 kg 顶载稳定测试。", "metrics": {} }
     ]
   },
   "dr_recommendations": {
-    "friction": {
-      "range": [0.4, 1.1],
-      "note": "按材质标称先验 + 训练期宽摩擦域随机化覆盖未知配对，不把单点假设当作实测。"
-    },
-    "size_scale": {
-      "range": [0.95, 1.05],
-      "note": "围绕实测/提供尺寸做 ±5% 缩放扰动，覆盖卷尺与视频估计误差。"
-    },
-    "mass_scale": {
-      "range": [0.8, 1.25],
-      "note": "空/满载质量仍为假设时使用较宽质量 DR 区间。"
-    },
-    "extra": [
-      {
-        "parameter": "compliant_solref",
-        "range": [0.02, 0.03],
-        "unit": "s",
-        "note": "易形变/柔顺接触近似时可调接触时间常数，按材质验证后使用。"
-      },
-      {
-        "parameter": "compliant_solimp",
-        "range": [0.85, 0.95],
-        "unit": "dmin",
-        "note": "柔顺接触阻抗下界建议，仅作为域随机化候选区间。"
-      }
-    ]
+    "friction": { "range": [0.2, 0.9], "note": "塑料/贴面类先验 DR 区间。" },
+    "size_scale": { "range": [0.95, 1.05], "note": "尺寸估计容差。" },
+    "mass_scale": { "range": [0.8, 1.25], "note": "未称重质量容差。" },
+    "extra": []
   },
   "limitations": [
-    "G1 参数化几何：小倒角、小五金与开启结构未建模。",
-    "空载/满载质量为初始假设，尚未独立实测。",
-    "MuJoCo 体检为离线确定性自检，不等同于 Isaac Sim 原生 PhysX 或实机物理验收。"
+    "尚未经独立卷尺实测与摩擦标定。",
+    "50-60 kg 静载承载为未验证假设（unverified assumption）。",
+    "Isaac Sim 原生 PhysX 必考项为 NOT_RUN 时仅可视作半成品草稿，不得冒充完工。"
   ],
   "pending_items": [
-    "补拍并实测空载/满载质量。",
-    "如需视觉策略升级，在 G2 阶段补实拍 PBR 贴图与离线 GLB 复核。"
+    "补测真实尺寸并运行 workflow_tools.py reflect 反思修正。",
+    "在 GPU 服务器完成原生 Isaac Sim PhysX 必考项。"
   ]
 }

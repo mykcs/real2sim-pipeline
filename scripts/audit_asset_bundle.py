@@ -363,7 +363,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--asset-dir", required=True, help="Asset version directory to audit")
     parser.add_argument("--max-mb", type=float, default=10.0, help="Maximum allowed total bundle size in MB (default 10.0)")
-    parser.add_argument("--output", default=None, help="Optional path to write the JSON report")
+    parser.add_argument("--output", "--out", default=None, help="Optional path to write the JSON report")
     return parser.parse_args(argv)
 
 

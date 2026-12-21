@@ -440,6 +440,16 @@ def render_card(data: dict, computed_ledger: list[dict]) -> str:
     lines: list[str] = []
     lines.append(f"# 交付体检卡：{asset['label']}（{asset['asset_id']} @ {asset['version']}）")
     lines.append("")
+    pg = data.get("physics_gate", {})
+    mj_status = pg.get("overall_status")
+    isaac_status = pg.get("isaac_native_physx")
+    if mj_status == "PASS" and isaac_status == "PASS":
+        lines.append("> **交付状态：✅ 双引擎全通关完工（MuJoCo + 原生 Isaac Sim PhysX 双 PASS）**")
+    elif mj_status == "PASS":
+        lines.append("> **交付状态：⚠️ 尚未完工（半成品草稿）— 本地 MuJoCo 已过，缺必考项 Isaac Sim 原生 PhysX 测试**")
+    else:
+        lines.append("> **交付状态：🔴 未通过物理门禁（仅作调试草稿，禁止正式入库）**")
+    lines.append("")
     lines.append(
         "> 本卡由 `render_delivery_card.py` 依据 `provenance_scorecard.json` 自动校验并渲染，"
         "供实验室同学与外部合作物流方约 30 秒审阅纠偏。"
@@ -619,7 +629,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Validate provenance_scorecard.json and render DELIVERY_CARD.md."
     )
     parser.add_argument("--scorecard", required=True, help="Path to provenance_scorecard.json")
-    parser.add_argument("--output", default=None, help="Path to write rendered DELIVERY_CARD.md")
+    parser.add_argument("--output", "--out", default=None, help="Path to write rendered DELIVERY_CARD.md")
     parser.add_argument("--validate-only", action="store_true", help="Only validate; do not render")
     return parser.parse_args(argv)
 

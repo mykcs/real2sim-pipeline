@@ -1211,7 +1211,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         choices=["static_support", "dynamic_prop"],
         help="Physics gate mode",
     )
-    parser.add_argument("--output", required=True, help="Path to write physics_selfcheck.json")
+    parser.add_argument("--output", "--out", required=True, help="Path to write physics_selfcheck.json")
     parser.add_argument("--top-load-kg", type=float, default=2.2, help="Static support test box mass in kg")
     parser.add_argument("--drop-height", type=float, default=0.15, help="Dynamic drop height in m")
     parser.add_argument("--push-vel", type=float, default=0.65, help="Lateral push initial velocity in m/s")
