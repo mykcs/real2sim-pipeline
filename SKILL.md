@@ -41,7 +41,7 @@ Always announce the current step in plain language before acting. Never overwhel
   - **Both MuJoCo AND Native Isaac Sim PhysX are MANDATORY** for graduation.
   - Local machine (e.g., MacBook) executes in `/tmp/` sandbox first (local agent auto-fixes mechanical venv/compiler errors up to 3 retries without interrupting the human):
     1. `python3 scripts/check_usd_physics_preflight.py --usd <ver>/models/usd/<name>.usda --spec <ver>/source/spec.json --builder <ver>/source/build_<name>.py`
-    2. `python3 scripts/run_physics_gate.py --model <ver>/models/mujoco/<name>.xml --mode static_support --output <ver>/evidence/physics_selfcheck.json`
+    2. `python3 scripts/run_physics_gate.py --mjcf <ver>/models/mujoco/<name>.xml --mode static_support --output <ver>/evidence/physics_selfcheck.json`
     3. `python3 scripts/audit_asset_bundle.py --asset-dir <ver> --output <ver>/evidence/audit_bundle.json`
     4. `python3 scripts/workflow_tools.py sync --version-dir <ver>`
     5. `python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md`

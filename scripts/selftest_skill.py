@@ -25,6 +25,7 @@ from r2s_kit import (
     make_box,
 )
 from check_usd_physics_preflight import check_usda
+from workflow_tools import _strip_private
 
 
 def run(cmd: list[str]) -> None:
@@ -80,6 +81,17 @@ def main() -> None:
 
         errs = check_usda(usd_p, spec_p, None)
         assert not errs, f"Preflight unexpectedly failed: {errs}"
+
+        private_sample = _strip_private({
+            "a": "/" + "Users" + "/demo/x",
+            "b": "/" + "home" + "/demo/y",
+            "c": "/" + "private/" + "tmp/demo/z",
+            "d": "/" + "data1/demo/w",
+            "e": "/World/Desk/Collisions/col_top",
+        })
+        assert private_sample["a"] == "<redacted-home>" and private_sample["b"] == "<redacted-home>"
+        assert private_sample["c"] == "<redacted-tmp>" and private_sample["d"] == "<redacted-data>"
+        assert private_sample["e"] == "/World/Desk/Collisions/col_top"
 
         # 3. Negative test: weak stiffness 50,000 N/m MUST be caught locally!
         bad_usd = tmp / "bad_sag.usda"

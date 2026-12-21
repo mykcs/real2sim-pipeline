@@ -27,7 +27,10 @@ def _strip_private(obj: Any) -> Any:
     if isinstance(obj, list):
         return [_strip_private(v) for v in obj]
     if isinstance(obj, str):
-        s = re.sub(r"/(Users|home)/[^/\s\"']+", "<redacted-home>", obj)
+        s = re.sub(r"/(?:Users|home)/[^\s\"']+", "<redacted-home>", obj)
+        s = re.sub(r"/(?:private/)?tmp/[^\s\"']+", "<redacted-tmp>", s)
+        s = re.sub(r"/data[0-9]+/[^\s\"']+", "<redacted-data>", s)
+        s = re.sub(r"[A-Za-z]:\\Users\\[^\s\"']+", "<redacted-home>", s)
         return s
     return obj
 
