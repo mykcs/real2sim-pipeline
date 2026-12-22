@@ -71,6 +71,8 @@ npm run check   # lint（astro sync + tsc --noEmit）→ test → build（verify
 | `T1_rest_3s`            | 空载 3 s；无 NaN、无发散；末 1 s 可动关节不自发失控漂移：移动副 < 5.0 mm，转动副/球铰 < 0.05 rad，自由体漂移 < 5.0 mm。                                                                                                                                            |
 | `T2_top_load_stability` | 顶面支承面（`--support-z` 或模型 geom AABB 顶面高度）上方 0.02 m 投放 0.30×0.25×0.25 m、质量 `--top-load-kg`（默认 2.2 kg）测试箱，仿真 3 s；末 1 s XY 漂移 < 5.0 mm、Z 抖动 < 1.0 mm、角速度 < 0.1 rad/s；最终底面落在 `support_z - 0.01 .. +0.03 m` 且不得穿落。 |
 
+> 封闭房间/货架/笼车等墙体高于主承重面的资产：本地 `verify_asset.py` / `run_physics_gate.py` 必须显式传 `--support-z <主承重面 Z>`，不得放宽物理阈值；原生 Isaac 侧对应 `--support-prim <prim_name>` 读取该碰撞体的世界坐标 `(support_x, support_y, support_z)`。
+
 ### `dynamic_prop`（纸箱、框架布箱等搬运件）
 
 | 测试               | 流程与阈值                                                                                                                                                                                               |
