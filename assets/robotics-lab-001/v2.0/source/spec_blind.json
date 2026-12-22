@@ -1,0 +1,164 @@
+{
+  "schema_version": "2.1",
+  "asset_id": "robotics-lab-001",
+  "version": "v0.1",
+  "creation_mode": "blind_video_inference",
+  "source_class": "real",
+  "coordinate_system": {
+    "handedness": "right_handed",
+    "up_axis": "Z",
+    "units": "m",
+    "origin": "subfloor_center_z0"
+  },
+  "dimensions": {
+    "overall": {
+      "length_x_m": {
+        "value": 4.16,
+        "source": "estimated",
+        "note": "含左右两侧各 0.15 m 墙厚；内净宽由 3 块 1 m 地垫 + 两侧各约 0.43 m 灰边推算为 3.86 m"
+      },
+      "depth_y_m": {
+        "value": 4.0,
+        "source": "estimated",
+        "note": "含后侧 0.15 m 墙厚；内净深由 3 块 1 m 地垫 + 前沿约 0.15 m + 后弧灰边约 0.70 m 推算为 3.85 m"
+      },
+      "height_z_m": {
+        "value": 2.9,
+        "source": "estimated",
+        "note": "含 0.10 m 吊顶结构板厚；室内净层高参照办公椅、灭火器及升降桌高度推算为 2.80 m"
+      }
+    },
+    "key_surfaces": [
+      {
+        "name": "interior_clear_width_x",
+        "value_m": 3.86,
+        "source": "estimated",
+        "note": "左右平行直墙内侧净距（待 S2 卷尺复核）"
+      },
+      {
+        "name": "interior_clear_depth_y",
+        "value_m": 3.85,
+        "source": "estimated",
+        "note": "入口开放边至后弧墙内壁顶点净深（待 S2 卷尺复核）"
+      },
+      {
+        "name": "interior_ceiling_height_z",
+        "value_m": 2.8,
+        "source": "estimated",
+        "note": "灰底地坪至白色吊顶底面净高（待 S2 卷尺复核）"
+      },
+      {
+        "name": "rubber_tile_edge_length",
+        "value_m": 1.0,
+        "source": "provided",
+        "note": "同学口头提供的单块黑色拼接橡胶地垫边长（1 m x 1 m）"
+      },
+      {
+        "name": "rubber_mat_zone_width_x",
+        "value_m": 3.0,
+        "source": "estimated",
+        "note": "按环拍视频地板直线拼缝逐格计数为横向 3 块 x 1.00 m"
+      },
+      {
+        "name": "rubber_mat_zone_depth_y",
+        "value_m": 3.0,
+        "source": "estimated",
+        "note": "按环拍视频地板直线拼缝逐格计数为纵向 3 块 x 1.00 m"
+      },
+      {
+        "name": "rubber_mat_thickness",
+        "value_m": 0.02,
+        "source": "estimated",
+        "note": "常见加厚颗粒橡胶地垫厚度估算（待 S2 复核）"
+      },
+      {
+        "name": "rubber_mat_top_z",
+        "value_m": 0.025,
+        "source": "estimated",
+        "note": "0.005 m 灰底地坪 + 0.020 m 橡胶地垫顶面标高"
+      },
+      {
+        "name": "standing_desk_length_x",
+        "value_m": 1.2,
+        "source": "estimated",
+        "note": "中央白色手摇升降桌桌面长度（参照下方 1 m 地垫网格推算）"
+      },
+      {
+        "name": "standing_desk_depth_y",
+        "value_m": 0.6,
+        "source": "estimated",
+        "note": "中央白色手摇升降桌桌面宽度（视频俯拍呈 2:1 比例）"
+      },
+      {
+        "name": "standing_desk_height_above_mat",
+        "value_m": 0.75,
+        "source": "estimated",
+        "note": "当前桌面距黑地垫顶面高度，顶面世界坐标 Z=0.775 m（待 S2 卷尺复核）"
+      }
+    ]
+  },
+  "mass_inertia": {
+    "mass_kg": {
+      "value": 1200.0,
+      "source": "assumed",
+      "note": "静态建筑围护与室内静态陈设等效名义总质量（static_support 固连世界，不参与自由落体）"
+    },
+    "load_design_kg": {
+      "value": "floor >= 500 kg / desk 50-60 kg (未验证假设)",
+      "source": "assumed",
+      "note": "未验证假设：地面按普通室内楼板、白色手摇升降桌按常规办公桌标称静载参考估算"
+    },
+    "inertia_kg_m2": {
+      "value": [2200.0, 2200.0, 3200.0],
+      "source": "assumed",
+      "note": "静态固连结构名义主惯量"
+    }
+  },
+  "friction": {
+    "sliding_mu": {
+      "value": 0.75,
+      "source": "assumed",
+      "note": "主交互地面为黑颗粒橡胶地垫（静摩擦 0.85 / 动摩擦 0.75 行业先验，未实测）；白色升降桌面另配 0.42/0.35 贴面先验"
+    },
+    "restitution": {
+      "value": 0.05,
+      "source": "assumed",
+      "note": "颗粒橡胶地垫与静态桌椅低弹性恢复系数先验"
+    }
+  },
+  "rl_domain_randomization": {
+    "friction": {
+      "range": [0.55, 1.05],
+      "source": "assumed",
+      "note": "覆盖橡胶地垫干湿/粉尘及不同机器人足底材料差异（桌面交互建议单独在 [0.25, 0.55] 随机化）"
+    },
+    "size_scale": {
+      "range": [0.95, 1.05],
+      "source": "assumed",
+      "note": "S1 视频估算阶段覆盖约 ±5% 的空间尺度不确定性"
+    },
+    "mass_scale": {
+      "range": [0.85, 1.15],
+      "source": "assumed",
+      "note": "静态环境质量不影响固连碰撞，保留标准模板范围"
+    }
+  },
+  "joints_or_compliance": {
+    "movable_joints": [],
+    "deformable": {
+      "is_deformable": false,
+      "approach": "rigid_static_environment",
+      "contact_model": {
+        "solref": [0.02, 1.0],
+        "solimp": [0.9, 0.95, 0.001],
+        "source": "assumed",
+        "note": "刚性静态环境近似（橡胶地垫微量弹性以标准刚体接触参数与摩擦先验近似，椅子绿布为纯视觉刚体装饰）"
+      }
+    }
+  },
+  "notes": [
+    "用户提供了核心地面比例尺：黑色拼接橡胶地垫为 1.00 m x 1.00 m。",
+    "通过 6 段真机环拍视频逐格核对地板直线拼缝，确认黑地垫区为 3 x 3 = 9 块（3.00 m x 3.00 m）。",
+    "实验室为三面围合的 U 形弧角空间（入口 -Y 方向开放），包含弧形微水泥灰墙、3 圈弧形吊顶灯带与中央三角顶板、中央白色手摇升降桌及靠墙主要陈设。"
+  ]
+}

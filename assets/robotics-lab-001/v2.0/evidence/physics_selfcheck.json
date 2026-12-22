@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "tool": "run_physics_gate.py",
+  "mjcf_file": "robotics_lab_001.xml",
+  "mode": "static_support",
+  "dt_s": 0.002,
+  "mujoco_version": "4.2.0",
+  "parameters": {
+    "top_load_kg": 2.2,
+    "drop_height_m": 0.15,
+    "push_vel_m_s": 0.65,
+    "support_z_m": 0.005
+  },
+  "asset_aabb_min_m": [
+    -2.2316477090088913,
+    -2.60020691282693,
+    -0.6585083854187679
+  ],
+  "asset_aabb_max_m": [
+    2.633176009740062,
+    3.1301926565972242,
+    3.4250410237076614
+  ],
+  "tests": {
+    "T1_rest_3s": {
+      "status": "PASS",
+      "checks": {
+        "finite": true,
+        "not_diverged": true,
+        "movable_joints_no_drift": true
+      },
+      "thresholds": {
+        "duration_s": 3.0,
+        "measure_window_last_1s": true,
+        "slide_joint_drift_m": 0.005,
+        "hinge_or_ball_joint_drift_rad": 0.05,
+        "free_body_drift_m": 0.005
+      },
+      "metrics": {
+        "steps": 1500,
+        "dt_s": 0.002,
+        "finite": true,
+        "diverged": false,
+        "movable_joint_count": 0,
+        "max_movable_joint_drift": 0.0,
+        "joint_drift_detail": {},
+        "max_free_body_drift_m": 0.0
+      }
+    },
+    "T2_top_load_stability": {
+      "status": "PASS",
+      "checks": {
+        "finite": true,
+        "not_diverged": true,
+        "box_rests_on_support": true,
+        "box_did_not_penetrate_or_fall_through": true,
+        "xy_drift_last_1s_lt_5mm": true,
+        "z_jitter_last_1s_lt_1mm": true,
+        "angular_speed_last_1s_lt_0p1": true
+      },
+      "thresholds": {
+        "duration_s": 3.0,
+        "measure_window_last_1s": true,
+        "drop_gap_above_support_m": 0.02,
+        "rest_band_m": [
+          -0.01,
+          0.03
+        ],
+        "max_xy_drift_last_1s_m": 0.005,
+        "max_z_jitter_last_1s_m": 0.001,
+        "max_angular_speed_last_1s_rad_s": 0.1
+      },
+      "metrics": {
+        "steps": 1500,
+        "dt_s": 0.002,
+        "test_box_size_m": [
+          0.3,
+          0.25,
+          0.25
+        ],
+        "top_load_kg": 2.2,
+        "support_z_m": 0.005,
+        "support_xy_m": [
+          0.0,
+          0.349999904632567
+        ],
+        "initial_box_bottom_z_m": 0.024999999999999994,
+        "final_box_bottom_z_m": 0.004942866589967315,
+        "final_box_top_z_m": 0.25494286660244936,
+        "rest_bottom_error_m": -5.71334100326849e-05,
+        "xy_drift_last_1s_m": 1.5400410381976575e-07,
+        "z_jitter_last_1s_m": 0.0,
+        "max_angular_speed_last_1s_rad_s": 2.0597495532461246e-09,
+        "finite": true,
+        "diverged": false
+      }
+    }
+  },
+  "overall_status": "PASS",
+  "isaac_native_physx": "NOT_RUN",
+  "notes": [
+    "本脚本只运行 MuJoCo CPU 物理体检；未在 Isaac Sim 中运行原生 PhysX。",
+    "Isaac 原生 PhysX 状态必须如实保留为 NOT_RUN，严禁标为 PASS。",
+    "原始 MJCF 文件未修改，所有测试场景仅在内存中组装。"
+  ],
+  "support_z_m": 0.005
+}
