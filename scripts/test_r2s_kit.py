@@ -2,7 +2,7 @@
 """Automated regression suite for real2sim-pipeline Skill v2.1.
 
 All temporary test artifacts are written strictly inside /tmp (never mutates repo).
-Runs 7 regression gates:
+Runs 8 regression gates:
   T1: sync_skill_contract.py --check (byte-exact lock + <=200 prose / <=450 total)
   T2: Lifting-desk backward compatibility (static_support + sag preflight + snapshot-blind/reflect/sync)
   T3: Dynamic compliant box (dynamic_prop + mj_solref + freejoint / PhysicsRigidBodyAPI)
@@ -10,6 +10,7 @@ Runs 7 regression gates:
   T5: Full-repo privacy & desensitization scan
   T6: v2.1 policy gates (<=100 MB soft WARN, >=6-char method rationale, ai_imagination_synthetic, verify_asset.py)
   T7: P2 -> P3 micro-interaction calibration tool (tilt, slide, roller, squeeze, spec/scorecard update)
+  T8: Composite MJCF relative <model file> path resolution (cwd-independent CLI, SHA stability, missing deps)
 
 When numpy / mujoco are installed locally (e.g. via uv), T2/T3/T4 automatically execute
 full exporters.py generation AND live MuJoCo 500 Hz physics gates. When numpy / mujoco are
@@ -18,15 +19,21 @@ workflow, and privacy checks and honestly report solver probes as SKIPPED (never
 """
 from __future__ import annotations
 
+import binascii
+import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+import zlib
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -49,8 +56,8 @@ HAS_MUJOCO = importlib.util.find_spec("mujoco") is not None
 HAS_USDCHECKER = shutil.which("usdchecker") is not None
 
 
-def _run(cmd: List[str], expect_ok: bool = True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+def _run(cmd: List[str], expect_ok: bool = True, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=str(cwd) if cwd is not None else None)
     if expect_ok and proc.returncode != 0:
         raise AssertionError(f"Command failed ({proc.returncode}): {' '.join(cmd)}\n{proc.stdout}\n{proc.stderr}")
     return proc
@@ -588,6 +595,193 @@ def test_7_p2_to_p3_calibration(tmp: Path) -> str:
     return "PASS (tilt + slide + roller + squeeze, >=3-trial guard, sync hook & anti-fake-P3 guard)"
 
 
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _tiny_binary_stl_bytes() -> bytes:
+    verts = [(0.0, 0.0, 0.0), (0.1, 0.0, 0.0), (0.0, 0.1, 0.0), (0.0, 0.0, 0.1)]
+    faces = [(0, 1, 2), (0, 2, 3), (0, 3, 1), (1, 3, 2)]
+    body = b"".join(
+        struct.pack("<12fH", 0.0, 0.0, 1.0, *verts[a], *verts[b], *verts[c], 0) for a, b, c in faces
+    )
+    return b"wp01-synthetic".ljust(80, b" ") + struct.pack("<I", len(faces)) + body
+
+
+def _tiny_png_bytes() -> bytes:
+    raw = b"\x00\xff\x00\x00"
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        crc = binascii.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _write_composite_model_fixture(base: Path) -> Dict[str, Path]:
+    model_dir = base / "composite-model"
+    sub_dir = model_dir / "parts" / "sub"
+    (sub_dir / "meshes").mkdir(parents=True)
+    (sub_dir / "tex").mkdir(parents=True)
+    stl_p = sub_dir / "meshes" / "tri.stl"
+    png_p = sub_dir / "tex" / "check.png"
+    stl_p.write_bytes(_tiny_binary_stl_bytes())
+    png_p.write_bytes(_tiny_png_bytes())
+    sub_p = sub_dir / "sub.xml"
+    sub_p.write_text(
+        '<mujoco model="synthetic_sub">\n'
+        '  <compiler angle="radian" autolimits="true" meshdir="meshes" texturedir="tex"/>\n'
+        "  <asset>\n"
+        '    <mesh name="tri" file="tri.stl"/>\n'
+        '    <texture name="chk" type="2d" file="check.png"/>\n'
+        '    <material name="chk_mat" texture="chk"/>\n'
+        "  </asset>\n"
+        "  <worldbody>\n"
+        '    <body name="static_root" pos="0 0 0">\n'
+        '      <geom name="vis_tri" type="mesh" mesh="tri" material="chk_mat" contype="0" conaffinity="0"/>\n'
+        '      <geom name="col_box" type="box" size="0.20 0.20 0.05" pos="0 0 0.05" friction="0.8 0.005 0.0001"/>\n'
+        "    </body>\n"
+        "  </worldbody>\n"
+        "</mujoco>\n",
+        encoding="utf-8",
+    )
+    parent_p = model_dir / "parent.xml"
+    parent_p.write_text(
+        '<mujoco model="synthetic_parent">\n'
+        '  <compiler angle="radian" autolimits="true"/>\n'
+        "  <asset>\n"
+        '    <model name="sub" file="parts/sub/sub.xml"/>\n'
+        "  </asset>\n"
+        "  <worldbody>\n"
+        '    <light name="key" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true"/>\n'
+        '    <body name="sub_instance" pos="0 0 0">\n'
+        '      <attach model="sub" body="static_root" prefix="sub_"/>\n'
+        "    </body>\n"
+        "  </worldbody>\n"
+        "</mujoco>\n",
+        encoding="utf-8",
+    )
+    return {"root": model_dir, "parent": parent_p, "sub": sub_p, "mesh": stl_p, "texture": png_p}
+
+
+def test_8_composite_model_path_resolution(tmp: Path) -> str:
+    if not (HAS_NUMPY and HAS_MUJOCO):
+        return "SKIPPED (MuJoCo/NumPy unavailable; composite <model> path tests require MuJoCo)"
+    fixture = _write_composite_model_fixture(tmp)
+    model_dir = fixture["root"]
+    parent_p = fixture["parent"]
+    sub_p = fixture["sub"]
+    elsewhere = tmp / "unrelated-cwd"
+    elsewhere.mkdir()
+    originals = [fixture[k] for k in ("parent", "sub", "mesh", "texture")]
+    before = {p: _sha256_file(p) for p in originals}
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import run_physics_gate as gate
+
+    # 1) build_scene_xml resolves <asset><model file> against the outer MJCF directory.
+    xml_text = gate.build_scene_xml(parent_p, mode="static_support")
+    scene_root = ET.fromstring(xml_text)
+    model_entries = [el for el in scene_root.iter("model") if el.get("file")]
+    assert len(model_entries) == 1, f"Expected one referenced model, got {len(model_entries)}"
+    model_file = Path(model_entries[0].get("file", ""))
+    assert model_file.is_absolute(), f"<model file> was not absolutized: {model_file}"
+    assert model_file.resolve() == sub_p.resolve(), f"Resolved to {model_file}, expected {sub_p.resolve()}"
+    import mujoco
+
+    compiled = mujoco.MjModel.from_xml_string(xml_text)
+    assert compiled.ngeom >= 2, f"Composite scene compiled with too few geoms: {compiled.ngeom}"
+
+    # 2) CLI succeeds from both the model directory and an unrelated cwd.
+    for label, cwd in (("model_dir", model_dir), ("unrelated", elsewhere)):
+        out_p = tmp / f"gate_{label}.json"
+        _run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/run_physics_gate.py"),
+                "--mjcf",
+                str(parent_p),
+                "--mode",
+                "static_support",
+                "--output",
+                str(out_p),
+            ],
+            cwd=cwd,
+        )
+        rep = json.loads(out_p.read_text(encoding="utf-8"))
+        assert rep["overall_status"] == "PASS", f"Composite gate failed from {label}: {rep}"
+
+    # 3) Source fixtures are byte-identical after gate runs.
+    after = {p: _sha256_file(p) for p in originals}
+    assert after == before, "Synthetic composite model files changed during gate execution"
+
+    # 4) Missing referenced <model file> must fail nonzero with a locatable error.
+    missing_parent = model_dir / "missing_model.xml"
+    missing_parent.write_text(
+        parent_p.read_text(encoding="utf-8").replace("parts/sub/sub.xml", "parts/sub/does_not_exist.xml"),
+        encoding="utf-8",
+    )
+    proc_missing = _run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/run_physics_gate.py"),
+            "--mjcf",
+            str(missing_parent),
+            "--mode",
+            "static_support",
+            "--output",
+            str(tmp / "gate_missing_model.json"),
+        ],
+        expect_ok=False,
+        cwd=elsewhere,
+    )
+    assert proc_missing.returncode != 0, "Missing <model file> must exit nonzero"
+    err_missing = proc_missing.stderr + proc_missing.stdout
+    assert "does_not_exist.xml" in err_missing, f"Missing-model error must name the bad path: {err_missing}"
+    assert "ERROR" in proc_missing.stderr, f"Missing-model error must go to stderr: {proc_missing.stderr}"
+
+    # 5) Missing dependency inside the referenced submodel must fail nonzero with a locatable error.
+    bad_sub_dir = model_dir / "parts" / "sub_bad"
+    (bad_sub_dir / "tex").mkdir(parents=True)
+    (bad_sub_dir / "tex" / "check.png").write_bytes(fixture["texture"].read_bytes())
+    bad_sub_p = bad_sub_dir / "sub_bad.xml"
+    bad_sub_p.write_text(
+        sub_p.read_text(encoding="utf-8").replace('file="tri.stl"', 'file="missing.stl"'),
+        encoding="utf-8",
+    )
+    missing_dep_parent = model_dir / "missing_dep.xml"
+    missing_dep_parent.write_text(
+        parent_p.read_text(encoding="utf-8").replace("parts/sub/sub.xml", "parts/sub_bad/sub_bad.xml"),
+        encoding="utf-8",
+    )
+    proc_dep = _run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/run_physics_gate.py"),
+            "--mjcf",
+            str(missing_dep_parent),
+            "--mode",
+            "static_support",
+            "--output",
+            str(tmp / "gate_missing_dep.json"),
+        ],
+        expect_ok=False,
+        cwd=elsewhere,
+    )
+    assert proc_dep.returncode != 0, "Missing submodel dependency must exit nonzero"
+    err_dep = proc_dep.stderr + proc_dep.stdout
+    assert "missing.stl" in err_dep, f"Missing-dependency error must name the bad path: {err_dep}"
+    assert "ERROR" in proc_dep.stderr, f"Missing-dependency error must go to stderr: {proc_dep.stderr}"
+
+    assert {p: _sha256_file(p) for p in originals} == before, "Synthetic fixtures changed after negative cases"
+    return "PASS (composite <model> path resolution from 2 cwds, SHA stable, missing model/dependency rejected)"
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="r2s_v21_test_"))
     try:
@@ -600,6 +794,7 @@ def main() -> int:
             ("T5_repo_privacy_scan", test_5_repo_privacy_scan()),
             ("T6_v21_policy_and_verify_harness", test_6_v21_policy_and_verify_harness(tmp)),
             ("T7_p2_to_p3_calibration", test_7_p2_to_p3_calibration(tmp)),
+            ("T8_composite_model_path_resolution", test_8_composite_model_path_resolution(tmp)),
         ]
         for tid, msg in results:
             print(f"[OK] {tid}: {msg}")
