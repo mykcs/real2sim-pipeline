@@ -42,7 +42,23 @@ def cmd_reflect(old_spec_p: Path, new_spec_p: Path, scorecard_p: Path | None) ->
     ledger = []
     cascades = []
 
+    def _as_group(g: Any) -> Dict[str, Any]:
+        if isinstance(g, dict):
+            return g
+        if isinstance(g, list):
+            out: Dict[str, Any] = {}
+            for item in g:
+                if isinstance(item, dict) and item.get("name"):
+                    out[str(item["name"])] = {
+                        "value": item.get("value_m"),
+                        "source": item.get("source"),
+                        "note": item.get("note"),
+                    }
+            return out
+        return {}
+
     def compare_group(group: str, old_g: Dict[str, Any], new_g: Dict[str, Any]) -> None:
+        old_g, new_g = _as_group(old_g), _as_group(new_g)
         for k, nv in new_g.items():
             ov = old_g.get(k)
             if isinstance(ov, dict) and isinstance(nv, dict) and isinstance(ov.get("value"), (int, float)) and isinstance(nv.get("value"), (int, float)):

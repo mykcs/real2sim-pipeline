@@ -47,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--usd", type=Path, default=None, help="Optional explicit USD path (auto-detected if omitted)")
     ap.add_argument("--mjcf", type=Path, default=None, help="Optional explicit MJCF path (auto-detected if omitted)")
     ap.add_argument("--max-mb", type=float, default=100.0, help="Recommended bundle size in MB (soft WARN only, default 100.0)")
+    ap.add_argument("--support-z", type=float, default=None, help="Optional support surface top z in m passed through to run_physics_gate.py")
     ap.add_argument("--skip-mujoco", action="store_true", help="Skip MuJoCo probe ONLY when debugging preflight/audit without mujoco installed")
     args = ap.parse_args(argv)
 
@@ -96,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
             "--output",
             str(ver / "evidence" / "physics_selfcheck.json"),
         ]
+        if args.support_z is not None:
+            mj_cmd += ["--support-z", str(args.support_z)]
         if not _run_step("2/5 MuJoCo 500 Hz 物理体检", mj_cmd):
             return 1
 
