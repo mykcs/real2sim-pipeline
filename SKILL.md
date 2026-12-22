@@ -49,6 +49,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
       *(亦支持单步执行 `check_usd_physics_preflight.py`、`run_physics_gate.py`、`audit_asset_bundle.py`、`workflow_tools.py sync`、`render_delivery_card.py`。)*
   - **封闭空间与组合 World 的双引擎参数约定**：
     - 封闭房间/货架/笼车等墙体高于主承重面的资产，本地 `verify_asset.py` / `run_physics_gate.py` **必须显式传 `--support-z <主承重面 Z>`**（绝不靠放宽物理阈值绕过）。
+    - **跨目录路径解析**：`run_physics_gate.py` 按外层 MJCF 所在目录解析 `<asset><model file>`（子模型内 `meshdir`/`texturedir`/`include` 由 MuJoCo 相对该子模型目录解析），可从任意 cwd 调用，缺失依赖会非零报错。
     - 原生 Isaac `isaac_gate.py` 用 **`--support-prim <prim_name>`** 读取该碰撞体的世界坐标 `(support_x, support_y, support_z)`；在 GPU 服务器（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）跑 `kind: scene` 零拷贝跨资产 World 时，在远端临时目录保留同级相对布局 `assets/<asset>/versions/<ver>/...`。
   - **无 GPU 采集同学安抚与双档盖章**：
     - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。明确告知采集同学：本地通关即完成 90% 采集建模工作，可先交草稿包给 GPU 负责同学补跑最后一关，不必焦虑。

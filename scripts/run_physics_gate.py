@@ -67,6 +67,29 @@ def _dir_base(base_dir: Path, relative_dir: str | None) -> Path:
     return p if p.is_absolute() else (base_dir / p)
 
 
+def _absolutize_model_file(model_el: ET.Element, base_dir: Path) -> None:
+    """Resolve an <asset><model file="..."> reference against the outer MJCF dir.
+
+    MuJoCo resolves a relative <model file> against the XML file that declares it
+    (not against compiler assetdir/meshdir), then resolves the referenced
+    submodel's own mesh/texture/include paths relative to that submodel's file.
+    Because build_scene_xml compiles an in-memory XML string, only the outer
+    model reference has to be absolutized here.
+    """
+    raw = model_el.get("file")
+    model_name = model_el.get("name", "<unnamed>")
+    if not raw:
+        raise ValueError(f'MJCF <model name="{model_name}"> is missing required "file" attribute')
+    resolved = Path(raw) if os.path.isabs(raw) else (base_dir / raw)
+    resolved = resolved.resolve()
+    if not resolved.is_file():
+        raise FileNotFoundError(
+            f'MJCF <model name="{model_name}"> references missing model file '
+            f'"{raw}" (resolved: {resolved})'
+        )
+    model_el.set("file", str(resolved))
+
+
 def _absolutize_asset(asset_el: ET.Element, base_dir: Path, meshdir, texturedir, assetdir) -> None:
     for child in list(asset_el):
         if child.tag in ("mesh", "hfield", "skin"):
@@ -83,6 +106,8 @@ def _absolutize_asset(asset_el: ET.Element, base_dir: Path, meshdir, texturedir,
             f = child.get("file")
             if f and not os.path.isabs(f):
                 child.set("file", str((base_dir / f).resolve()))
+        elif child.tag == "model":
+            _absolutize_model_file(child, base_dir)
 
 
 def _absolutize_includes(el: ET.Element, base_dir: Path) -> None:
