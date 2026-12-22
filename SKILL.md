@@ -22,6 +22,9 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   3. **按有无实物自然走后续（不再让新手面对复杂 Track 菜单）**：
      - **有实物（第 1/2 类）**：先用一句大白话要环拍视频（*"请先发给我物体的环拍视频！"*），顺附 **20 秒拍摄贴士**：**1080p 慢走稳拍、退后一步拍全整机轮廓（别糊）**，水平绕一圈 + 俯拍顶面 + 特写拍门/滚轮等可动处，可放尺子/水瓶作参照，避开无关人脸和敏感屏幕。收到视频后自然问一句：“手头有卷尺量好的尺寸吗？”（有 → `direct_with_dims` 一步直出；没有 → 默认 `blind_then_reflect` 先盲猜出图再核对，或 `blind_only` 纯视频估算）。
      - **无实物（第 3/4 类）**：跳过拍视频，直接基于 3 问信息、厂家图纸或合理想象进入 `S1_DRAFT`。
+  4. **5 秒盘点已有资产 + `Asset vs. World` 边界预拆分（建模前必做）**：
+     - 先查仓库是否已有可复用的独立物体/地垫/桌子/椅子，**绝不把已有独立资产烘焙进新房间外壳**。
+     - 双层模型：Assets = `kind: object`（道具）+ `kind: background`（空摄影棚 / 无垫房间壳，可被多个 Worlds 复用）；Worlds = `kind: scene`（通过零拷贝相对引用组合各 Assets：OpenUSD `prepend references` + MuJoCo `<attach>` + Eden `world_*.yaml`）。
 
 - **`S1_DRAFT` (两类指标分级 + 透明技术选型 + 初版预览把关)**
   - **强弱两类指标明确区分（避免同学拿游标卡尺纠结细节）**：
@@ -30,17 +33,23 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   - **技术与 3D 重建选型透明披露**：在 `provenance_scorecard.json` 填全全部 11 项 `methods[]`（脚本强检每项理由 `>= 6` 字），向用户用大白话讲明**用了什么技术（如纯 Python 参数化 CAD）、明确没用什么（如拒绝杂乱的 3D 点云/3DGS 或不必要的重型 Blender）以及为什么**。
   - **基线与脚本**：`blind_then_reflect` 路线必存盲猜原稿 `source/spec_blind.json`（`workflow_tools.py snapshot-blind --spec <ver>/source/spec.json`）；写 `source/build_<asset>.py`（~100–150 行，调用 §4 `PUBLIC_API`，勿覆盖仓库级 `manifest.json`）。
   - **v2.1 通用物理规则**：自由门铰链/无限滚轮用 `JointDef.passive_free(...)`（滚轮 `limits=None`）；跨引擎碰撞差异（如滚轮 MuJoCo `sphere` vs USD `cylinder`）用 `CollisionPrim.engine_override`；柔顺布箱用 `PhysicsMaterialDef(mj_solref=..., mj_solimp=...)` 并在交付卡声明非大形变布料仿真。
+  - **大型房间/场景多锚点交叉收敛**：至少取 3 个独立已知尺寸或国标锚点交叉校验（如逐排视频对齐地垫网格 + GB 2099 86 型墙面插座 ~0.34 m + GB 4351.1 MFZ/ABC4 灭火器 ~0.49 m + 已知尺寸家具）；**严禁用单个物体误差线性外推到整间房高度/深度**。
+  - **无垫房间壳的家具归属**：原本放在地垫上的家具（如办公椅）改放 World 层并置于 `Z = mat_top`，避免与独立地垫资产互穿。
   - **极简大白话汇报 + 自适应执行**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”；**若当前 AI 可直接操作本机终端则直接替同学跑完命令，仅在纯网页无法操控本机时才输出 `HANDOFF_TO_LOCAL` 块并告知同学直接复制交给本地 AI 助手执行**。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）。
 
 - **`S2_REFLECT` (拿卷尺核对 & 联动改模 — 仅盲猜核对路线)**
   - 看完初版图后提醒同学：*"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
   - 运行 `python3 scripts/workflow_tools.py reflect --old-spec <ver>/source/spec_blind.json --new-spec <ver>/source/spec.json --scorecard <ver>/provenance_scorecard.json`，联动修正高度/重叠/关节/质心/相机并重建，**重拍并检查更新后的预览图再进 `S3_VERIFY`**。
+  - **大场景复核**：房间/场景级偏差也须用 ≥3 个独立/国标锚点交叉收敛（铁律见 `S1_DRAFT`），不得拿单个物体误差线性外推整屋尺寸；核对家具是否已按地垫高度归入正确的 World 层。
 
 - **`S3_VERIFY` (一键本地总闸 + 双引擎必考规则)**
   - **MuJoCo 与原生 Isaac Sim PhysX 均为正式完工必考项**。按 `<mode>` ∈ `{static_support, dynamic_prop}`（USD 默认放 `<ver>/models/usd/`，兼容旧 `<ver>/models/isaac/`）：
     - **推荐一键总闸**（一步串跑预检 → MuJoCo 500 Hz → 资产包审计 → Scorecard 同步 → 渲染体检卡）：
       `python3 scripts/verify_asset.py --version-dir <ver> --mode <mode>`
       *(亦支持单步执行 `check_usd_physics_preflight.py`、`run_physics_gate.py`、`audit_asset_bundle.py`、`workflow_tools.py sync`、`render_delivery_card.py`。)*
+  - **封闭空间与组合 World 的双引擎参数约定**：
+    - 封闭房间/货架/笼车等墙体高于主承重面的资产，本地 `verify_asset.py` / `run_physics_gate.py` **必须显式传 `--support-z <主承重面 Z>`**（绝不靠放宽物理阈值绕过）。
+    - 原生 Isaac `isaac_gate.py` 用 **`--support-prim <prim_name>`** 读取该碰撞体的世界坐标 `(support_x, support_y, support_z)`；在 GPU 服务器（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）跑 `kind: scene` 零拷贝跨资产 World 时，在远端临时目录保留同级相对布局 `assets/<asset>/versions/<ver>/...`。
   - **无 GPU 采集同学安抚与双档盖章**：
     - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。明确告知采集同学：本地通关即完成 90% 采集建模工作，可先交草稿包给 GPU 负责同学补跑最后一关，不必焦虑。
     - GPU 服务器跑完原生 Isaac Sim PhysX（`dt=0.002 s`，`1500` 步，`UsdPhysicsMaterial` 校验；`static_support` 测 `2.2 kg` 顶载，`dynamic_prop` 测 `0.15 m` 跌落 + 侧推滑停）后执行：
@@ -57,6 +66,8 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
     4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
+  - **合并 PR 前先查本地门户预览**：确认 `?family=world` 只展示活跃 `scene`、`background` 归在 Assets、`deprecated` 已隐藏且版本列表干净，避免合并后被只读历史逼出额外的版本号补丁。
+  - **诚实的依赖链 `stable` 纪律**：组合 World 升 `stable` 前优先把上游关键 `candidate` 依赖（如 floor-mat）一并升 `stable`；若暂不升级，必须在 `DELIVERY_CARD.md` 如实写明依赖边界。
   - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
