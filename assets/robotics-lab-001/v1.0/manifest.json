@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "robotics-lab-001",
+  "version": "v1.0",
+  "label": "机器人实验室整体静态环境（Robotics Lab Static Environment）",
+  "kind": "environment",
+  "asset_role": "static_support",
+  "status": "stable",
+  "source_class": "real",
+  "creation_mode": "forensic_catalog_anchored",
+  "coordinate_system": {
+    "handedness": "right-handed",
+    "up_axis": "Z",
+    "units": "meter",
+    "origin": "subfloor_center_z0"
+  },
+  "dimensions_m": {
+    "interior_clear_width_x": 3.86,
+    "interior_clear_depth_y": 4.85,
+    "interior_ceiling_height_z": 2.7,
+    "overall_length_x": 4.16,
+    "overall_depth_y": 5.0,
+    "overall_height_z": 2.8,
+    "rubber_mat_zone_width_x": 3.0,
+    "rubber_mat_zone_depth_y": 4.0,
+    "rubber_tile_edge_length": 1.0,
+    "rubber_mat_count": 12,
+    "rubber_mat_top_z": 0.025
+  },
+  "geometry_grade": "G2",
+  "physics_grade": "P2",
+  "models": {
+    "usd": [
+      "models/usd/robotics_lab_001.usda"
+    ],
+    "mjcf": [
+      "models/mujoco/robotics_lab_001.xml"
+    ],
+    "glb": [
+      "models/glb/robotics_lab_001.glb"
+    ]
+  },
+  "textures": [
+    "models/usd/textures/microcement_wall.png",
+    "models/usd/textures/rubber_mat_speckled.png",
+    "models/usd/textures/grey_floor_matte.png"
+  ],
+  "source_files": [
+    "source/spec.json",
+    "source/spec_blind.json",
+    "source/build_robotics_lab_001.py",
+    "provenance_scorecard.json"
+  ],
+  "previews": [
+    "renders/view_front_entrance.png",
+    "renders/view_left_three_quarter.png",
+    "renders/view_right_three_quarter.png",
+    "renders/view_floor_grid_high.png"
+  ],
+  "evidence": [
+    "evidence/physics_selfcheck.json",
+    "evidence/isaac_physx_selfcheck.json",
+    "evidence/lab_gate_raw_isaac.json",
+    "evidence/audit_bundle.json",
+    "DELIVERY_CARD.md"
+  ],
+  "physics": {
+    "body_type": "static",
+    "primary_support_surface": "rubber_mat_top_z_0.025_m",
+    "friction_assumed": {
+      "rubber_mat_static": 0.85,
+      "rubber_mat_sliding": 0.75,
+      "restitution": 0.05
+    },
+    "mass_kg_assumed": 1350.0,
+    "mujoco_gate": "PASS",
+    "mujoco_version": "4.2.0",
+    "isaac_native_physx": "PASS",
+    "isaac_version": "Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 (CPU PhysX)"
+  },
+  "notes": [
+    "v1.0 由 v0.1 候选版衍生（v0.1 只读留档）；几何与规格沿用 3x4=12 块地垫、4.85 m 净深、2.70 m 净层高。",
+    "中央白色升降桌已移除，1.20 x 0.60 x 0.88 m 仅作为标尺记录。",
+    "本地 MuJoCo 4.2.0 与 NVIDIA GPU server（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）原生 CPU PhysX 静态承重体检均已 PASS；v1.0 已定版 version_tag stable。"
+  ],
+  "updated_at": "2026-12-22",
+  "version_tag": "stable"
+}
