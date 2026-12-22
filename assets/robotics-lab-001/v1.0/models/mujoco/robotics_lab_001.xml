@@ -1,0 +1,90 @@
+<mujoco model="robotics_lab_001">
+  <compiler angle="radian" autolimits="true" meshdir="."/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <default>
+    <default class="vis"><geom contype="0" conaffinity="0" group="0" mass="0"/></default>
+    <default class="col"><geom contype="1" conaffinity="1" group="3" mass="0" friction="0.750 0.005 0.0001" rgba="0.15 0.78 0.28 0.30"/></default>
+  </default>
+  <asset>
+    <material name="MatWallMicrocement" rgba="0.440 0.450 0.460 1" specular="0.22" shininess="0.4"/>
+    <material name="MatRubberMat" rgba="0.140 0.150 0.160 1" specular="0.15" shininess="0.4"/>
+    <material name="MatGreyFloor" rgba="0.460 0.470 0.490 1" specular="0.38" shininess="0.4"/>
+    <material name="MatCeilingWhite" rgba="0.970 0.970 0.960 1" specular="0.45" shininess="0.4"/>
+    <material name="MatLedStrip" rgba="0.990 0.990 0.980 1" specular="0.85" shininess="0.4"/>
+    <material name="MatBlackTrim" rgba="0.080 0.080 0.090 1" specular="0.68" shininess="0.4"/>
+    <material name="MatWhiteTrim" rgba="0.880 0.880 0.870 1" specular="0.55" shininess="0.4"/>
+    <material name="MatTapeOrange" rgba="0.860 0.280 0.140 1" specular="0.45" shininess="0.4"/>
+    <material name="MatTapeBlue" rgba="0.220 0.440 0.780 1" specular="0.45" shininess="0.4"/>
+    <material name="MatCardboard" rgba="0.660 0.520 0.340 1" specular="0.18" shininess="0.4"/>
+    <material name="MatExtinguisherRed" rgba="0.760 0.120 0.110 1" specular="0.70" shininess="0.4"/>
+    <material name="MatChairMesh" rgba="0.140 0.150 0.160 1" specular="0.28" shininess="0.4"/>
+    <material name="MatGreenCloth" rgba="0.120 0.760 0.240 1" specular="0.15" shininess="0.4"/>
+    <material name="MatDarkWood" rgba="0.220 0.170 0.130 1" specular="0.45" shininess="0.4"/>
+    <material name="MatStorageWhite" rgba="0.870 0.870 0.850 1" specular="0.52" shininess="0.4"/>
+    <material name="MatStorageBlue" rgba="0.360 0.420 0.560 1" specular="0.25" shininess="0.4"/>
+    <mesh name="lab_base_MatBlackTrim" file="meshes/lab_base_MatBlackTrim.stl" inertia="shell"/>
+    <mesh name="lab_base_MatCardboard" file="meshes/lab_base_MatCardboard.stl" inertia="shell"/>
+    <mesh name="lab_base_MatCeilingWhite" file="meshes/lab_base_MatCeilingWhite.stl" inertia="shell"/>
+    <mesh name="lab_base_MatChairMesh" file="meshes/lab_base_MatChairMesh.stl" inertia="shell"/>
+    <mesh name="lab_base_MatDarkWood" file="meshes/lab_base_MatDarkWood.stl" inertia="shell"/>
+    <mesh name="lab_base_MatExtinguisherRed" file="meshes/lab_base_MatExtinguisherRed.stl" inertia="shell"/>
+    <mesh name="lab_base_MatGreenCloth" file="meshes/lab_base_MatGreenCloth.stl" inertia="shell"/>
+    <mesh name="lab_base_MatGreyFloor" file="meshes/lab_base_MatGreyFloor.stl" inertia="shell"/>
+    <mesh name="lab_base_MatLedStrip" file="meshes/lab_base_MatLedStrip.stl" inertia="shell"/>
+    <mesh name="lab_base_MatRubberMat" file="meshes/lab_base_MatRubberMat.stl" inertia="shell"/>
+    <mesh name="lab_base_MatStorageBlue" file="meshes/lab_base_MatStorageBlue.stl" inertia="shell"/>
+    <mesh name="lab_base_MatStorageWhite" file="meshes/lab_base_MatStorageWhite.stl" inertia="shell"/>
+    <mesh name="lab_base_MatTapeBlue" file="meshes/lab_base_MatTapeBlue.stl" inertia="shell"/>
+    <mesh name="lab_base_MatTapeOrange" file="meshes/lab_base_MatTapeOrange.stl" inertia="shell"/>
+    <mesh name="lab_base_MatWallMicrocement" file="meshes/lab_base_MatWallMicrocement.stl" inertia="shell"/>
+    <mesh name="lab_base_MatWhiteTrim" file="meshes/lab_base_MatWhiteTrim.stl" inertia="shell"/>
+  </asset>
+  <worldbody>
+    <body name="static_root" pos="0 0 0"><inertial pos="0 0 0.4" mass="1350.000" diaginertia="1 1 1"/>
+      <geom name="vis_lab_base_MatBlackTrim" class="vis" type="mesh" mesh="lab_base_MatBlackTrim" material="MatBlackTrim" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatCardboard" class="vis" type="mesh" mesh="lab_base_MatCardboard" material="MatCardboard" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatCeilingWhite" class="vis" type="mesh" mesh="lab_base_MatCeilingWhite" material="MatCeilingWhite" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatChairMesh" class="vis" type="mesh" mesh="lab_base_MatChairMesh" material="MatChairMesh" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatDarkWood" class="vis" type="mesh" mesh="lab_base_MatDarkWood" material="MatDarkWood" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatExtinguisherRed" class="vis" type="mesh" mesh="lab_base_MatExtinguisherRed" material="MatExtinguisherRed" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatGreenCloth" class="vis" type="mesh" mesh="lab_base_MatGreenCloth" material="MatGreenCloth" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatGreyFloor" class="vis" type="mesh" mesh="lab_base_MatGreyFloor" material="MatGreyFloor" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatLedStrip" class="vis" type="mesh" mesh="lab_base_MatLedStrip" material="MatLedStrip" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatRubberMat" class="vis" type="mesh" mesh="lab_base_MatRubberMat" material="MatRubberMat" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatStorageBlue" class="vis" type="mesh" mesh="lab_base_MatStorageBlue" material="MatStorageBlue" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatStorageWhite" class="vis" type="mesh" mesh="lab_base_MatStorageWhite" material="MatStorageWhite" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatTapeBlue" class="vis" type="mesh" mesh="lab_base_MatTapeBlue" material="MatTapeBlue" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatTapeOrange" class="vis" type="mesh" mesh="lab_base_MatTapeOrange" material="MatTapeOrange" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatWallMicrocement" class="vis" type="mesh" mesh="lab_base_MatWallMicrocement" material="MatWallMicrocement" pos="0.000000 0.000000 0.000000"/>
+      <geom name="vis_lab_base_MatWhiteTrim" class="vis" type="mesh" mesh="lab_base_MatWhiteTrim" material="MatWhiteTrim" pos="0.000000 0.000000 0.000000"/>
+      <geom name="col_subfloor" class="col" type="box" pos="0.000000 0.275000 0.002500" size="1.930000 2.425000 0.002500" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_left" class="col" type="box" pos="-2.005000 -0.250000 1.350000" size="0.075000 1.900000 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_right" class="col" type="box" pos="2.005000 -0.250000 1.350000" size="0.075000 1.900000 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_back" class="col" type="box" pos="0.000000 2.775000 1.350000" size="0.880000 0.075000 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_0" class="col" type="cylinder" pos="-1.997926 1.775960 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_1" class="col" type="cylinder" pos="-1.941869 2.021564 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_2" class="col" type="cylinder" pos="-1.832565 2.248536 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_3" class="col" type="cylinder" pos="-1.675495 2.445495 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_4" class="col" type="cylinder" pos="-1.478536 2.602565 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_5" class="col" type="cylinder" pos="-1.251564 2.711869 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_bl_6" class="col" type="cylinder" pos="-1.005960 2.767926 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_0" class="col" type="cylinder" pos="1.005960 2.767926 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_1" class="col" type="cylinder" pos="1.251564 2.711869 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_2" class="col" type="cylinder" pos="1.478536 2.602565 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_3" class="col" type="cylinder" pos="1.675495 2.445495 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_4" class="col" type="cylinder" pos="1.832565 2.248536 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_5" class="col" type="cylinder" pos="1.941869 2.021564 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_wall_br_6" class="col" type="cylinder" pos="1.997926 1.775960 1.350000" quat="1 0 0 0" size="0.082500 1.350000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_rubber_mat_grid" class="col" type="box" pos="0.000000 0.000000 0.015000" size="1.500000 2.000000 0.010000"/>
+      <geom name="col_back_table" class="col" type="box" pos="-0.250000 2.340000 0.500000" size="0.575000 0.220000 0.495000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_left_box_0" class="col" type="box" pos="-1.700000 -0.100000 0.205000" size="0.170000 0.230000 0.200000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_extinguisher_0" class="col" type="cylinder" pos="-1.720000 0.380000 0.250000" quat="1 0 0 0" size="0.068000 0.245000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_extinguisher_1" class="col" type="cylinder" pos="-1.690000 0.580000 0.250000" quat="1 0 0 0" size="0.068000 0.245000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_left_box_1" class="col" type="box" pos="-1.690000 0.940000 0.145000" size="0.160000 0.150000 0.140000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_office_chair" class="col" type="cylinder" pos="1.340000 1.050000 0.515000" quat="1 0 0 0" size="0.310000 0.490000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_right_bin_0" class="col" type="box" pos="1.700000 0.200000 0.125000" size="0.160000 0.180000 0.120000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_right_bin_1" class="col" type="box" pos="1.700000 -0.260000 0.125000" size="0.160000 0.180000 0.120000" friction="0.500 0.005 0.0001"/>
+      <geom name="col_right_bin_2" class="col" type="box" pos="1.700000 -0.720000 0.125000" size="0.160000 0.180000 0.120000" friction="0.500 0.005 0.0001"/>
+    </body>
+  </worldbody>
+</mujoco>

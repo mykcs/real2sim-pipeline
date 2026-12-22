@@ -1,0 +1,24 @@
+{
+  "schema": "r2s-native-physx-gate-derived-robotics-lab/v1",
+  "asset_id": "robotics-lab-001",
+  "version": "v1.0",
+  "overall_status": "PASS",
+  "runtime": {
+    "isaacsim_version": "6.2.0.0",
+    "isaaclab_version": "3.0.0",
+    "physx_device": "cpu"
+  },
+  "static": {
+    "status": "PASS",
+    "collision_api_count": 28,
+    "tabletop_mat_bindings": 0,
+    "rubber_pad_mat_bindings": 0,
+    "support_z_m": 0.02499999977648258,
+    "T1_max_drift_m": 0.0,
+    "T2_rest_bottom_error_m": -8.717179297845767e-09,
+    "T2_xy_drift_last_1s_m": 2.3139208956204148e-08,
+    "T2_z_jitter_last_1s_m": 4.470348358154297e-08,
+    "T2_max_ang_speed_rad_s": 0.0007955492860224285,
+    "errors": []
+  }
+}
