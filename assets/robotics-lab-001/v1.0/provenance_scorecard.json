@@ -2,35 +2,35 @@
   "schema_version": "1.0",
   "asset": {
     "asset_id": "robotics-lab-001",
-    "label": "机器人实验室整体静态环境（Robotics Lab Static Environment）",
+    "label": "机器人实验室整体静态环境（v1.0 稳定吊顶灯光外壳 / Ceiling-lit Matless Shell）",
     "version": "v1.0",
     "source_class": "real",
     "creation_mode": "forensic_catalog_anchored",
-    "creation_mode_note": "v1.0 由 v0.1 候选版完整衍生（v0.1 只读留档）；保留 3x4=12 地垫与四重标尺 2.70 m 净层高反推结论。本地 MuJoCo 4.2.0 静态承重 T1/T2 PASS；原生 Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 CPU PhysX 已在 NVIDIA GPU server（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）实测 PASS（support_z=0.025 m、dt=0.002 s、1500 步、2.2 kg 顶载）。双引擎验收通过，v1.0 定版 stable。",
+    "creation_mode_note": "v1.0 为仓库负责人批准收口的唯一 stable 外壳版本（整合去地垫外壳与吊顶灯光升级，替代并清理早期过渡版本）：4 圈同心 U 形 LED 灯带精确居中于 4 条黑色灯槽，中央为实心发光三角形吸顶灯箱与细黑框；中央 3.00 x 4.00 m 地垫预留区完全净空，主承重面为灰底地坪顶面 Z=0.005 m；26 个解析碰撞体保持不变，服务器 MuJoCo 4.2.0 与原生 Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 CPU PhysX 静态承重门禁均 PASS。",
     "geometry_grade": "G2",
     "physics_grade": "P2",
     "version_tag": "stable",
-    "bundle_size_mb": 3.8622,
-    "produced_at": "2026-12-21"
+    "bundle_size_mb": 3.6568,
+    "produced_at": "2026-12-22"
   },
   "methods": [
     {
       "key": "video_frame_extraction",
       "name": "视频抽帧解析",
       "status": "adopted",
-      "note": "完整审阅 6 段真机环拍视频（含全室慢扫、升降桌环拍与开灯全景），复核确认黑地垫为 3x4 = 12 块（入口侧第 4 排初版漏数）并重排全室纵深陈设"
+      "note": "完整审阅 6 段真机环拍视频（含全室慢扫、升降桌环拍与开灯全景），复核确认黑地垫为 3x4 = 12 块（入口侧第 4 排初版漏数）并重排全室纵深陈设；外壳沿用该取证结论确定地垫预留区与靠墙陈设坐标"
     },
     {
       "key": "forensic_model_or_standard_part_inference",
       "name": "侦探级型号/标准件反推",
       "status": "adopted",
-      "note": "四重独立物理标尺交叉取证：3x4 块 1.00 m x 1.00 m 地垫、1.20 x 0.60 x 0.88 m 参照桌、GB 4351.1 国标 MFZ/ABC4 干粉灭火器（Ø130 mm x 含压把总高 0.49 m）与 GB 2099 86型墙面插座（中心 ~0.34 m），将室内净层高收敛至 2.70 m"
+      "note": "四重独立物理标尺交叉取证：3x4 块 1.00 m x 1.00 m 地垫、1.20 x 0.60 x 0.88 m 参照桌、GB 4351.1 国标 MFZ/ABC4 干粉灭火器（Ø130 mm x 含压把总高 0.49 m）与 GB 2099 86型墙面插座（中心 ~0.34 m），将室内净层高收敛至 2.70 m；外壳保留标尺结论，地垫由独立 floor-mat-001 资产在 World 层铺放"
     },
     {
       "key": "geometry_pure_python_cad",
       "name": "几何建模后端：纯 Python 参数化 CAD",
       "status": "adopted",
-      "note": "采用纯 Python 参数化 CAD 构建 U 形弧墙（24 段加密弧面）、3x4=12 块地垫（3.00 m x 4.00 m）、3 圈弧形吊顶灯带及边缘家具陈设；中央升降桌已移除留空，便于放入独立高精度升降桌资产"
+      "note": "纯 Python 参数化 CAD 构建 24 段 U 形弧墙与天花；外壳采用 4 圈同心 U 形灯带（0.064 m LED 以 +0.0205 m 偏移居中于 0.105 m 黑灯槽，n_arc=24）与实心三角形三棱柱灯箱 ceil_tri_panel（z 2.680~2.698 m）加 3 根细黑框条；全部 26 个解析碰撞体代码未改动"
     },
     {
       "key": "geometry_sculta",
@@ -54,31 +54,31 @@
       "key": "surface_pbr_texture",
       "name": "表面 PBR 纹理",
       "status": "adopted",
-      "note": "程序化生成深灰微水泥墙面与黑底白点颗粒橡胶地垫 PNG 贴图（<=512px），无 EXR 依赖，兼顾 USD 与 GLB 观感"
+      "note": "保留程序化微水泥墙面与灰底地坪 PNG（<=512px，无 EXR）；MatLedStrip 配置跨引擎自发光（MJCF emission=1.0、GLB emissiveFactor=[1.0,0.99,0.96]、USD emissiveColor=(1.0,0.99,0.96)），并将 MatCeilingWhite 漫反射调至 0.78 使灯带在白底上突出；MJCF 另加 5 盏无阴影柔光方向灯、USD 加 3 盏向下 RectLight"
     },
     {
       "key": "analytic_collision_separation",
       "name": "解析碰撞分离",
       "status": "adopted",
-      "note": "视觉保留 12 块（3x4）地垫拼缝与细部装饰，物理碰撞采用一整块无缝橡胶地板（半尺寸 1.50 x 2.00 x 0.010 m）、分段弧墙圆柱与简化家具包围盒，杜绝卡脚与穿模"
+      "note": "视觉保留 24 段弧墙、吸顶灯带与灰边陈设细节；物理碰撞采用 26 个解析碰撞体（整块灰底地坪盒体 3.86 x 4.85 x 0.005 m、分段弧墙圆柱与简化家具包围盒），外壳已移除 col_rubber_mat_grid 与 col_office_chair，杜绝 World 层铺回地垫时双层地板碰撞"
     },
     {
       "key": "compliant_deformable_contact_approximation",
       "name": "柔顺/易形变接触近似",
       "status": "not_applicable",
-      "note": "实验室为刚性静态承重环境，椅子搭布仅作视觉摆件，不涉及大形变柔性体抓取交互"
+      "note": "去地垫刚性静态建筑外壳，不涉及大形变柔性体抓取交互；原办公椅绿布已随办公椅移至 World 层（仍为视觉摆件）"
     },
     {
       "key": "mujoco_physics_gate",
       "name": "MuJoCo 确定性物理体检",
       "status": "adopted",
-      "note": "已于 v1.0 重跑 MuJoCo 4.2.0 500 Hz（dt=0.002 s）static_support 体检：指定主承重面 --support-z 0.025 m（黑橡胶地垫顶面），T1 静置 3 s 与 T2 2.2 kg 顶载稳定均 PASS（最终底面 0.024943 m，误差 -0.057 mm）；原生 Isaac Sim PhysX 另行实测 PASS（见 isaac_native_physx 行）。"
+      "note": "服务器 MuJoCo 4.2.0（Linux x86_64，dt=0.002 s，1500 步）重跑 static_support（--support-z 0.005 m）：T1 可动关节漂移 0.0 m；T2 2.2 kg 顶载最终底面 0.004943 m、误差 -5.713e-05 m（-0.057 mm）、xy 漂移 1.54e-07 m、z 抖动 0.0 m、角速度 2.06e-09 rad/s，overall_status=PASS。"
     },
     {
       "key": "isaac_native_physx",
       "name": "Isaac 原生 PhysX",
       "status": "adopted",
-      "note": "已在 NVIDIA GPU server（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）运行原生 CPU PhysX 静态承重体检（--support-prim col_rubber_mat_grid，support_z=0.025 m，dt=0.002 s，1500 步，2.2 kg 顶载）：28/28 碰撞体，T1 漂移 0，T2 静止误差 -8.72e-9 m、xy 漂移 2.31e-8 m、z 抖动 4.47e-8 m、角速度 7.96e-4 rad/s，status=PASS"
+      "note": "NVIDIA GPU server 原生 Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 CPU PhysX（--support-prim col_subfloor，dt=0.002 s，1500 步）：26/26 碰撞体，tabletop/rubber 材质绑定 0/0，support_z=0.005000 m，T1 漂移 0.0 m，T2 静止误差 1.02e-08 m、xy 漂移 4.33e-08 m、z 抖动 4.47e-08 m、角速度 8.08e-04 rad/s，status=PASS。"
     }
   ],
   "external_inputs": {
@@ -89,15 +89,15 @@
         "status": "pending",
         "source": "estimated",
         "value": "宽 3.86 m x 深 4.85 m x 净高 2.70 m（外廓含墙后总 4.16 m x 5.00 m x 2.80 m）",
-        "note": "用户选择选项 B 不做现场卷尺复测；净宽由 3 块 1.00 m 地垫与 1.20 m 参照桌双重印证，净深由 3x4=12 块地垫（4.00 m 纵深 + 0.15 m 前沿 + 0.70 m 后弧灰边）纠偏至 4.85 m（初版 3.85 m 偏差 -20.6%），净层高经四重标尺收敛至 2.70 m；剩余误差由 size_scale DR [0.95, 1.05] 兜底"
+        "note": "用户选择选项 B 不做现场卷尺复测；净宽由横向 3 块 1.00 m 地垫与 1.20 m 参照桌双重印证，净深由 3x4=12 块地垫（4.00 m 纵深 + 0.15 m 前沿 + 0.70 m 后弧灰边）纠偏至 4.85 m（初版 3.85 m 偏差 -20.6%），净层高经四重标尺收敛至 2.70 m；外壳沿用上述尺寸，剩余误差由 size_scale DR [0.95, 1.05] 兜底"
       },
       {
         "key": "support_surface_heights",
-        "item": "主交互承载面高度：黑橡胶地垫顶面（中央白色升降桌已移除）",
+        "item": "主交互承载面高度：灰底地坪顶面（去地垫外壳；独立 floor-mat-001 顶面 Z=0.025 m 由 World 层叠放）",
         "status": "collected",
-        "source": "provided",
-        "value": "地垫顶面 Z=0.025 m（0.005 m 灰底 + 0.020 m 地垫）；参照桌真实桌面高 0.88 m 与 MFZ/ABC4 灭火器 0.49 m 仅作垂直标尺记录",
-        "note": "中央白色升降桌已按用户要求从 robotics-lab-001 几何与碰撞体中移除（用户另行高精度建模）；其真实尺寸 1.20 x 0.60 x 0.88 m 作为垂直标尺参与四重层高收敛（初版 0.75 m 盲猜偏差 -14.77%）"
+        "source": "estimated",
+        "value": "灰底地坪顶面 Z=0.005 m（0.005 m 灰底；独立 floor-mat-001 地垫叠放后顶面 Z=0.025 m）；参照桌真实桌面高 0.88 m 与 MFZ/ABC4 灭火器 0.49 m 仅作垂直标尺记录",
+        "note": "移除外壳内置橡胶地垫与办公椅后，中央 3.00 x 4.00 m 区域主承重基底为灰底地坪顶面 Z=0.005 m；MuJoCo 门禁使用 --support-z 0.005 m；独立 floor-mat-001 与 white-crank-desk-001 由后续 World 层组装"
       },
       {
         "key": "mass_empty_loaded",
@@ -105,7 +105,7 @@
         "status": "pending",
         "source": "assumed",
         "value": "1350 kg",
-        "note": "未称重，static_support 固连世界；3x4 深化布局后的静态建筑围护与边缘陈设等效名义总质量"
+        "note": "未称重，static_support 固连世界；去地垫建筑外壳与灰边靠墙陈设的等效名义总质量"
       },
       {
         "key": "movable_joint_travel",
@@ -126,8 +126,8 @@
         "item": "黑颗粒橡胶地垫表面摩擦与恢复系数",
         "status": "pending",
         "source": "assumed",
-        "value": "地垫 static_mu=0.85, sliding_mu=0.75, restitution=0.05",
-        "note": "唯一主交互承载面为 RubberMatPhysicsMaterial（静 0.85 / 动 0.75 / 恢复 0.05，行业先验未实测）；白色桌面已随升降桌移除，不再作为本资产活动摩擦面；训练用 friction DR [0.55, 1.05] 兜底"
+        "value": "灰底地坪 static_mu=0.65, sliding_mu=0.55, restitution=0.05",
+        "note": "主承重面为 SubfloorPhysicsMaterial（静 0.65 / 动 0.55 / 恢复 0.05，行业先验未实测）；黑橡胶地垫已拆分出外壳，由独立 floor-mat-001 资产提供；训练用 friction DR [0.40, 0.75] 兜底"
       },
       {
         "key": "load_capacity_unverified",
@@ -139,11 +139,11 @@
       },
       {
         "key": "rubber_tile_grid",
-        "item": "单块橡胶地垫尺寸（1.00 m x 1.00 m）与 3x4 = 12 块总排布",
+        "item": "预留地垫区标尺：单块独立地垫 1.00 m x 1.00 m 与 3x4 = 12 块排布（外壳不烘焙地垫）",
         "status": "collected",
         "source": "provided",
-        "value": "单块 1.00 m x 1.00 m（provided）；横向 3 块（3.00 m）x 纵向 4 块（4.00 m）= 12 块（用户纠偏确认）；单块厚 0.020 m（估算）",
-        "note": "整个实验室平面尺度的核心标尺；初版漏数入口侧第 4 排，经用户指出并逐帧复核确认 3x4=12 块后，室内净深同步由 3.85 m 修正为 4.85 m"
+        "value": "预留区域 3.00 m x 4.00 m（横向 3 块 x 纵向 4 块，单块 1.00 m x 1.00 m，provided）；独立 floor-mat-001 厚 0.020 m（估算，World 层叠放后顶面 0.025 m）",
+        "note": "整个实验室平面尺度的核心标尺；方案 B 已将内置地垫移除，中央 3.00 x 4.00 m 预留区完全净空，避免与独立 floor-mat-001 资产双层碰撞"
       }
     ],
     "non_training_details": [
@@ -349,18 +349,18 @@
             0.25
           ],
           "top_load_kg": 2.2,
-          "support_z_m": 0.025,
+          "support_z_m": 0.005,
           "support_xy_m": [
             0.0,
             0.349999904632567
           ],
-          "initial_box_bottom_z_m": 0.044999999999999984,
-          "final_box_bottom_z_m": 0.02494286658888717,
-          "final_box_top_z_m": 0.2749428666035292,
-          "rest_bottom_error_m": -5.7133411112832155e-05,
-          "xy_drift_last_1s_m": 1.392609736787665e-07,
+          "initial_box_bottom_z_m": 0.024999999999999994,
+          "final_box_bottom_z_m": 0.004942866589967315,
+          "final_box_top_z_m": 0.25494286660244936,
+          "rest_bottom_error_m": -5.71334100326849e-05,
+          "xy_drift_last_1s_m": 1.5400410381976575e-07,
           "z_jitter_last_1s_m": 0.0,
-          "max_angular_speed_last_1s_rad_s": 2.077763568912656e-09,
+          "max_angular_speed_last_1s_rad_s": 2.0597495532461246e-09,
           "finite": true,
           "diverged": false
         }
@@ -370,17 +370,17 @@
   "dr_recommendations": {
     "friction": {
       "range": [
-        0.55,
-        1.05
+        0.4,
+        0.75
       ],
-      "note": "橡胶地垫主步行面（唯一主交互承载面）：覆盖干湿/粉尘及不同机器人足底材料差异；白色桌面已随参照桌移除"
+      "note": "灰底地坪主承载面（去地垫外壳）：覆盖干湿/粉尘及不同机器人足底材料差异；黑橡胶地垫由独立 floor-mat-001 资产提供（其原 DR [0.55, 1.05] 由 World 层管理）"
     },
     "size_scale": {
       "range": [
         0.95,
         1.05
       ],
-      "note": "用户选择选项 B 未做现场卷尺复测，保留 ±5% 空间尺度随机化兜底由 3x4 地垫与多标尺视频反推的墙体/层高误差"
+      "note": "用户选择选项 B 未做现场卷尺复测，保留 ±5% 空间尺度随机化兜底由 3x4 地垫与多标尺视频反推的墙体/层高误差（去地垫外壳与 World 拼装均适用）"
     },
     "mass_scale": {
       "range": [
@@ -407,11 +407,11 @@
     "note": "默认先以 P2 物理基准配合宽范围 RL DR 进训练；仅当真机回放出现足底打滑或桌面推送明显失配时再启动 P2->P3 微标定"
   },
   "limitations": [
-    "中央白色升降桌已按用户要求从本资产几何与碰撞体中移除（用户另行高精度建模）；其真实尺寸 1.20 x 0.60 x 0.88 m 仅作为垂直标尺记录于差异账本（初版 0.75 m 盲猜偏差 -14.77%）。",
-    "用户选择选项 B（不做现场卷尺复测）：除单块地垫 1.00 m x 1.00 m 为提供值外，房间净宽 3.86 m、净深 4.85 m、净层高 2.70 m 与地垫厚度 0.020 m 均为基于 3x4=12 块地垫、1.20 x 0.60 x 0.88 m 参照桌、GB 4351.1 MFZ/ABC4 灭火器（0.49 m）与 GB 2099 86型插座（0.34 m）的视频/标准件反推估算，靠 size_scale DR [0.95, 1.05] 兜底。",
-    "表面摩擦参数采用行业先验（assumed，地垫 static 0.85 / sliding 0.75 / restitution 0.05），尚未做实体摩擦实验；主交互承载面为橡胶地垫。",
-    "办公椅上的绿布与靠墙纸箱/收纳筐简化为刚体视觉+包围盒占位；绿布不建入柔顺物理。",
-    "双物理引擎均已实测通过（MuJoCo 4.2.0 + 原生 Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 PhysX），v1.0 已定版 stable；上述估算尺寸、先验摩擦与刚体近似仍为真实残余局限。"
+    "v1.0 去地垫建筑外壳（方案 B）：中央 3.00 x 4.00 m 地垫预留区完全净空，独立地垫（12 x floor-mat-001）、白色升降桌与右后 5 爪绿布办公椅均不在本版本几何中，需由 scene/World 层按 Z=0.025 m 地垫顶面组装。",
+    "用户选择选项 B（不做现场卷尺复测）：除单块地垫 1.00 m x 1.00 m 为提供值外，房间净宽 3.86 m、净深 4.85 m、净层高 2.70 m、灰底厚度 0.005 m 与独立地垫厚度 0.020 m 均为基于 3x4=12 块地垫、1.20 x 0.60 x 0.88 m 参照桌、GB 4351.1 MFZ/ABC4 灭火器（0.49 m）与 GB 2099 86型插座（0.34 m）的视频/标准件反推估算，靠 size_scale DR [0.95, 1.05] 兜底。",
+    "灰底地坪表面摩擦参数采用行业先验（assumed，static 0.65 / sliding 0.55 / restitution 0.05），尚未做实体摩擦实验；黑橡胶地垫摩擦由独立 floor-mat-001 资产在 World 层定义；训练用 friction DR [0.40, 0.75] 兜底。",
+    "靠墙纸箱、收纳筐与后弧小黑桌/杯等灰边陈设简化为刚体视觉+包围盒占位；本外壳不包含办公椅及其绿布；天花灯带、黑色灯槽与三角灯箱均为纯视觉件（无碰撞体），灯光自发光与补光参数不影响物理接触。",
+    "双物理引擎仅覆盖 static_support 静置与 2.2 kg 顶载协议，不代表真实结构承重认证或主动交互任务验证。"
   ],
   "pending_items": [
     "如需更高精度，可在现场用卷尺复核墙体净宽/净深/层高与地垫厚度并升级 P2->P3 摩擦标定（当前为非必须）。"

@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Parametric CAD builder for robotics-lab-001 (v0.1, S1 draft).
+"""Parametric CAD builder for robotics-lab-001 @ v1.0 (stable matless ceiling-lit shell).
 
-Anchored on user-provided 1.00 m x 1.00 m speckled black rubber floor tiles (3x3 grid).
-Exports OpenUSD (.usda + procedural PNG textures), MuJoCo (.xml + STLs), GLB, and 4 studio renders.
-Adapted mechanically to the local scripts/r2s_kit/exporters.py primitive signatures.
+Single consolidated v1.0 architectural shell: omits the baked-in 3x4 black rubber floor
+tiles and mat-resting office chair so the reserved 3.00 m x 4.00 m center bay is clear for
+World-layer composition of 12 x floor-mat-001 (1.00 m x 1.00 m) plus white-crank-desk-001.
+Retains the grey subfloor, 24-segment U-shaped curved microcement walls, 4 concentric ceiling
+LED rings centered in black channels, solid glowing triangular ceiling lightbox, interior
+ceiling fill lights, and all grey-border props. Exports OpenUSD (.usda + PNG textures),
+MuJoCo (.xml + STLs), GLB, and 4 studio renders into this v1.0 directory.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import re
+import struct
 import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -75,20 +81,183 @@ def _make_microcement_png(path: Path, size: int = 512) -> bytes:
     return path.read_bytes()
 
 
-def _make_speckled_rubber_png(path: Path, size: int = 512) -> bytes:
-    """Procedural dark EPDM gym rubber mat texture with fine light speckles."""
-    rng = np.random.default_rng(108)
-    rgb = np.empty((size, size, 3), dtype=np.uint8)
-    noise = rng.integers(-4, 5, size=(size, size), dtype=np.int16)
-    rgb[..., 0] = np.clip(34 + noise, 24, 48).astype(np.uint8)
-    rgb[..., 1] = np.clip(36 + noise, 26, 50).astype(np.uint8)
-    rgb[..., 2] = np.clip(38 + noise, 28, 52).astype(np.uint8)
-    mask = rng.random((size, size)) < 0.018
-    speck = rng.integers(155, 225, size=(size, size), dtype=np.uint8)
-    for c in range(3):
-        rgb[..., c] = np.where(mask, speck, rgb[..., c])
-    write_png_rgb(path, rgb)
-    return path.read_bytes()
+def _make_triangular_prism(
+    name: str,
+    body: str,
+    material: str,
+    tri_pts: List[Tuple[float, float]],
+    z_bottom: float,
+    z_top: float,
+) -> MeshPart:
+    """Build a flat-shaded solid triangular prism (CCW outward faces)."""
+    verts: List[Tuple[float, float, float]] = []
+    norms: List[Tuple[float, float, float]] = []
+    uvs: List[Tuple[float, float]] = []
+    indices: List[int] = []
+
+    def add_face(points: List[Tuple[float, float, float]], normal: Tuple[float, float, float], face_uvs: List[Tuple[float, float]]) -> None:
+        base = len(verts)
+        for pt, uv in zip(points, face_uvs):
+            verts.append(pt)
+            norms.append(normal)
+            uvs.append(uv)
+        indices.extend([base, base + 1, base + 2])
+
+    top = [(x, y, z_top) for x, y in tri_pts]
+    bot = [(x, y, z_bottom) for x, y in tri_pts]
+    add_face([top[0], top[1], top[2]], (0.0, 0.0, 1.0), [(0.5, 1.0), (0.0, 0.0), (1.0, 0.0)])
+    add_face([bot[0], bot[2], bot[1]], (0.0, 0.0, -1.0), [(0.5, 1.0), (1.0, 0.0), (0.0, 0.0)])
+    for i in range(3):
+        j = (i + 1) % 3
+        a, b = bot[i], bot[j]
+        t_b, t_a = top[j], top[i]
+        dx = tri_pts[j][0] - tri_pts[i][0]
+        dy = tri_pts[j][1] - tri_pts[i][1]
+        n_len = math.hypot(dx, dy) or 1.0
+        n = (dy / n_len, -dx / n_len, 0.0)
+        add_face([a, b, t_b], n, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)])
+        add_face([a, t_b, t_a], n, [(0.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+
+    return MeshPart(
+        name=name,
+        body=body,
+        material=material,
+        positions=np.asarray(verts, dtype=np.float32),
+        normals=np.asarray(norms, dtype=np.float32),
+        uvs=np.asarray(uvs, dtype=np.float32),
+        indices=np.asarray(indices, dtype=np.uint32),
+    )
+
+
+def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
+    """Author MatLedStrip emission and 3 UsdLux.RectLight ceiling lights deterministically.
+
+    RectLight prims have translate-only transforms (identity rotation), so their local -Z
+    emission axis points straight down (-Z world) into the room.
+    """
+    text = usd_path.read_text(encoding="utf-8")
+    led_pat = re.compile(
+        r'(def Material "MatLedStrip"\n\s*\{.*?def Shader "PreviewSurface"\n\s*\{.*?)(\n\s*token outputs:surface)',
+        re.S,
+    )
+    new_text, n = led_pat.subn(
+        r'\1\n                color3f inputs:emissiveColor = (1.0, 0.99, 0.96)\2',
+        text,
+        count=1,
+    )
+    if n != 1:
+        raise RuntimeError("MatLedStrip PreviewSurface block not found in USD")
+    lights = """    def Scope "Lights"
+    {
+        def RectLight "TriPanelLight"
+        {
+            bool inputs:normalize = true
+            float inputs:width = 1.1000
+            float inputs:height = 1.1000
+            color3f inputs:color = (1.0000, 0.9800, 0.9500)
+            float inputs:intensity = 1500.0
+            double3 xformOp:translate = (0.0000, -0.2800, 2.6600)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        def RectLight "BackArcLight"
+        {
+            bool inputs:normalize = true
+            float inputs:width = 2.6000
+            float inputs:height = 0.5000
+            color3f inputs:color = (1.0000, 0.9800, 0.9500)
+            float inputs:intensity = 1200.0
+            double3 xformOp:translate = (0.0000, 1.5000, 2.6600)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        def RectLight "FrontBayLight"
+        {
+            bool inputs:normalize = true
+            float inputs:width = 2.6000
+            float inputs:height = 0.5000
+            color3f inputs:color = (1.0000, 0.9800, 0.9500)
+            float inputs:intensity = 1200.0
+            double3 xformOp:translate = (0.0000, -1.3500, 2.6600)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+"""
+    stripped = new_text.rstrip()
+    if not stripped.endswith("\n}"):
+        raise RuntimeError("Unexpected USD root closing brace layout")
+    new_text = stripped[:-2] + "\n" + lights + "}\n"
+    usd_path.write_text(new_text, encoding="utf-8")
+
+
+def _postprocess_mujoco(xml_path: Path) -> None:
+    """Add MatLedStrip emission and 5 soft directional interior fill lights to MJCF.
+
+    MuJoCo 4.2 OpenGL ignores light intensity and emits no diffuse for downward spots on
+    the ceiling, whereas castshadow=false directional lights give even, band-free fill.
+    """
+    text = xml_path.read_text(encoding="utf-8")
+    text2, n = re.subn(
+        r'(<material name="MatLedStrip"[^>]*?)\s*emission="[^"]*"([^>]*?)(/>)',
+        r'\1 emission="1.0"\3',
+        text,
+        count=1,
+    )
+    if n != 1:
+        text2, n = re.subn(
+            r'(<material name="MatLedStrip"[^>]*?)(/>)',
+            r'\1 emission="1.0"\2',
+            text,
+            count=1,
+        )
+    if n != 1:
+        raise RuntimeError("MatLedStrip material line not found in MJCF")
+    custom_names = "TopDown|WallLeft|WallRight|BackWallFill|CeilingBounce|TriPanelLight|BackArcLight|FrontBayLight"
+    text2 = re.sub(rf'\s*<light name="(?:{custom_names})"[^>]*/>', "", text2)
+    lights = (
+        '    <light name="TopDown" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true" intensity="1.0" '
+        'diffuse="0.18 0.18 0.176" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
+        '    <light name="WallLeft" pos="3 -0.5 2.2" dir="-0.88 0.15 -0.45" directional="true" intensity="1.0" '
+        'diffuse="0.22 0.22 0.218" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
+        '    <light name="WallRight" pos="-3 -0.5 2.2" dir="0.88 0.15 -0.45" directional="true" intensity="1.0" '
+        'diffuse="0.22 0.22 0.218" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
+        '    <light name="BackWallFill" pos="0 -3 2.2" dir="0 0.88 -0.45" directional="true" intensity="1.0" '
+        'diffuse="0.19 0.19 0.188" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
+        '    <light name="CeilingBounce" pos="0 0 0.4" dir="0.1 0.05 0.99" directional="true" intensity="1.0" '
+        'diffuse="0.07 0.07 0.069" ambient="0 0 0" specular="0 0 0" castshadow="false"/>\n'
+    )
+    if "<worldbody>" not in text2:
+        raise RuntimeError("MJCF worldbody not found")
+    text2 = text2.replace("<worldbody>", "<worldbody>\n" + lights, 1)
+    xml_path.write_text(text2, encoding="utf-8")
+
+
+def _postprocess_glb(glb_path: Path) -> None:
+    """Add glTF emissiveFactor to MatLedStrip while preserving the binary buffer chunk."""
+    raw = glb_path.read_bytes()
+    magic, version, _total = struct.unpack_from("<III", raw, 0)
+    if magic != 0x46546C67 or version != 2:
+        raise RuntimeError("Unexpected GLB header")
+    jlen, jtype = struct.unpack_from("<II", raw, 12)
+    if jtype != 0x4E4F534A:
+        raise RuntimeError("Unexpected GLB JSON chunk")
+    gltf = json.loads(raw[20:20 + jlen].decode("utf-8"))
+    changed = 0
+    for mat in gltf.get("materials", []):
+        if mat.get("name") == "MatLedStrip":
+            mat["emissiveFactor"] = [1.0, 0.99, 0.96]
+            changed += 1
+    if changed != 1:
+        raise RuntimeError(f"Expected one MatLedStrip material in GLB, found {changed}")
+    jb = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    while len(jb) % 4:
+        jb += b" "
+    rest = raw[20 + jlen:]
+    total = 12 + 8 + len(jb) + len(rest)
+    glb_path.write_bytes(
+        struct.pack("<III", 0x46546C67, 2, total)
+        + struct.pack("<II", len(jb), 0x4E4F534A)
+        + jb
+        + rest
+    )
 
 
 def _add_u_contour_strip(
@@ -230,12 +399,10 @@ def main() -> None:
     tile_sz = _ks_val(spec, "rubber_tile_edge_length", 1.00)
     mat_w = _ks_val(spec, "rubber_mat_zone_width_x", 3.00)
     mat_d = _ks_val(spec, "rubber_mat_zone_depth_y", 4.00)
-    mat_t = _ks_val(spec, "rubber_mat_thickness", 0.020)
     nx = max(1, round(mat_w / tile_sz))
     ny = max(1, round(mat_d / tile_sz))
 
-    subfloor_t = 0.005
-    mat_top_z = subfloor_t + mat_t
+    subfloor_t = _ks_val(spec, "subfloor_top_z", 0.005)
     wall_t = 0.15
     ceil_t = 0.10
     half_w = 0.5 * w_in
@@ -254,36 +421,30 @@ def main() -> None:
 
     # Procedural textures (<=512px PNG only, zero EXR)
     wall_png = _make_microcement_png(tex_dir / "microcement_wall.png", 512)
-    rubber_png = _make_speckled_rubber_png(tex_dir / "rubber_mat_speckled.png", 512)
     grey_png = generate_matte_png(tex_dir / "grey_floor_matte.png", (118, 121, 124), size=256)
 
     png_by_mat: Dict[str, bytes] = {
         "MatWallMicrocement": wall_png,
-        "MatRubberMat": rubber_png,
         "MatGreyFloor": grey_png,
     }
 
     materials: List[MaterialDef] = [
         MaterialDef("MatWallMicrocement", (0.44, 0.45, 0.46), 0.78, 0.0, "textures/microcement_wall.png"),
-        MaterialDef("MatRubberMat", (0.14, 0.15, 0.16), 0.85, 0.0, "textures/rubber_mat_speckled.png"),
         MaterialDef("MatGreyFloor", (0.46, 0.47, 0.49), 0.62, 0.0, "textures/grey_floor_matte.png"),
-        MaterialDef("MatCeilingWhite", (0.97, 0.97, 0.96), 0.55, 0.0),
+        MaterialDef("MatCeilingWhite", (0.78, 0.78, 0.77), 0.50, 0.0),
         MaterialDef("MatLedStrip", (0.99, 0.99, 0.98), 0.15, 0.0),
         MaterialDef("MatBlackTrim", (0.08, 0.08, 0.09), 0.32, 0.1),
         MaterialDef("MatWhiteTrim", (0.88, 0.88, 0.87), 0.45, 0.0),
-        MaterialDef("MatTapeOrange", (0.86, 0.28, 0.14), 0.55, 0.0),
         MaterialDef("MatTapeBlue", (0.22, 0.44, 0.78), 0.55, 0.0),
         MaterialDef("MatCardboard", (0.66, 0.52, 0.34), 0.82, 0.0),
         MaterialDef("MatExtinguisherRed", (0.76, 0.12, 0.11), 0.30, 0.2),
-        MaterialDef("MatChairMesh", (0.14, 0.15, 0.16), 0.72, 0.05),
-        MaterialDef("MatGreenCloth", (0.12, 0.76, 0.24), 0.85, 0.0),
         MaterialDef("MatDarkWood", (0.22, 0.17, 0.13), 0.55, 0.0),
         MaterialDef("MatStorageWhite", (0.87, 0.87, 0.85), 0.48, 0.0),
         MaterialDef("MatStorageBlue", (0.36, 0.42, 0.56), 0.75, 0.0),
     ]
 
     physics_materials: List[PhysicsMaterialDef] = [
-        PhysicsMaterialDef("RubberMatPhysicsMaterial", 0.85, 0.75, 0.05),
+        PhysicsMaterialDef("SubfloorPhysicsMaterial", 0.65, 0.55, 0.05),
         PhysicsMaterialDef("WallStructurePhysicsMaterial", 0.60, 0.50, 0.05),
     ]
 
@@ -304,7 +465,7 @@ def main() -> None:
         CollisionPrim(
             "col_subfloor", body, "box", (0.0, 0.5 * (y_front + y_back), 0.5 * subfloor_t),
             (half_w, 0.5 * d_in, 0.5 * subfloor_t),
-            physics_material="WallStructurePhysicsMaterial",
+            physics_material="SubfloorPhysicsMaterial",
         )
     )
 
@@ -351,21 +512,32 @@ def main() -> None:
                 )
             )
 
-    # 3. Three concentric curved ceiling black channels + LED strips + central triangle panel
-    for idx, offset in enumerate((0.22, 0.46, 0.70)):
+    # 3. Four concentric curved ceiling black channels + centered emissive LED strips + solid glowing triangular lightbox
+    for idx, offset in enumerate((0.18, 0.36, 0.54, 0.72)):
         hw_o = half_w - offset
         yb_o = y_back - offset
-        rc_o = max(0.25, r_corner - offset)
+        rc_o = r_corner - offset
         _add_u_contour_strip(
             visuals, f"ceil_chan_{idx}", hw_o, y_front, yb_o, rc_o,
-            0.095, 0.018, h_ceil - 0.009, "MatBlackTrim", body, n_arc=24,
+            0.105, 0.018, h_ceil - 0.009, "MatBlackTrim", body, n_arc=24,
         )
+        # _add_u_contour_strip extends outward from the given contour; +0.0205 centers the
+        # 0.064 m white LED strip inside the 0.105 m black channel (20.5 mm black margin each side).
+        hw_led = hw_o + 0.0205
+        yb_led = yb_o + 0.0205
+        rc_led = rc_o + 0.0205
         _add_u_contour_strip(
-            visuals, f"ceil_led_{idx}", hw_o - 0.024, y_front, yb_o - 0.024, max(0.22, rc_o - 0.024),
-            0.046, 0.022, h_ceil - 0.011, "MatLedStrip", body, n_arc=24,
+            visuals, f"ceil_led_{idx}", hw_led, y_front, yb_led, rc_led,
+            0.064, 0.022, h_ceil - 0.011, "MatLedStrip", body, n_arc=24,
         )
-    # Central ceiling triangular frame (3 sleek black bars)
-    tri_pts = [(0.0, 0.65), (-0.75, -0.85), (0.75, -0.85)]
+    # Central ceiling: solid glowing triangular diffuser panel + thin black perimeter frame
+    tri_pts = [(0.0, 0.72), (-0.76, -0.78), (0.76, -0.78)]
+    visuals.append(
+        _make_triangular_prism(
+            "ceil_tri_panel", body, "MatLedStrip", tri_pts,
+            z_bottom=h_ceil - 0.020, z_top=h_ceil - 0.002,
+        )
+    )
     for i in range(3):
         x0, y0 = tri_pts[i]
         x1, y1 = tri_pts[(i + 1) % 3]
@@ -379,39 +551,10 @@ def main() -> None:
             )
         )
 
-    # 4. 3x4 = 12 black rubber floor mats (1.00 m x 1.00 m each, 4 mm visual seam, single seamless collider)
-    mat_center_y = 0.0
-    mat_y0 = -0.5 * ny * tile_sz
-    mat_x0 = -0.5 * nx * tile_sz
-    for ix in range(nx):
-        for iy in range(ny):
-            tx = mat_x0 + (ix + 0.5) * tile_sz
-            ty = mat_y0 + (iy + 0.5) * tile_sz
-            visuals.append(
-                make_box(
-                    f"rubber_tile_{ix}_{iy}", body, "MatRubberMat",
-                    tile_sz - 0.004, tile_sz - 0.004, mat_t,
-                    tx, ty, subfloor_t + 0.5 * mat_t,
-                )
-            )
-    collisions.append(
-        CollisionPrim(
-            "col_rubber_mat_grid", body, "box", (0.0, 0.0, subfloor_t + 0.5 * mat_t),
-            (0.5 * nx * tile_sz, 0.5 * ny * tile_sz, 0.5 * mat_t),
-            physics_material="RubberMatPhysicsMaterial",
-        )
-    )
-
-    # Floor visual tape markers (orange center crack markers + blue back chevron arrows)
-    for idx, (tx, ty, sx, sy, ang) in enumerate([
-        (-0.02, 0.92, 0.04, 0.16, 0.32),
-        (0.01, 0.36, 0.04, 0.24, -0.05),
-        (-0.10, 0.06, 0.11, 0.04, 0.02),
-        (0.11, 0.04, 0.11, 0.04, -0.04),
-    ]):
-        visuals.append(
-            make_box(f"tape_orange_{idx}", body, "MatTapeOrange", sx, sy, 0.0015, tx, ty, mat_top_z + 0.0008, rz=ang)
-        )
+    # 4. Reserved 3x4 mat bay (Scheme B): bake NO rubber tiles and NO mat collider here.
+    #    Central 3.00 m x 4.00 m bay stays clear on the grey subfloor (top Z=0.005 m) so
+    #    World-layer 12 x floor-mat-001 (each 1.00 x 1.00 x 0.020 m) composes with no overlap.
+    #    Only the blue back chevron arrows remain on the grey border behind the mat bay.
     for idx in range(4):
         bx = -0.28 + idx * 0.16
         by = 0.5 * ny * tile_sz + 0.14
@@ -441,46 +584,8 @@ def main() -> None:
     visuals.append(make_box("left_box_1", body, "MatCardboard", 0.32, 0.30, 0.28, -1.69, 0.94, subfloor_t + 0.14))
     collisions.append(CollisionPrim("col_left_box_1", body, "box", (-1.69, 0.94, subfloor_t + 0.14), (0.16, 0.15, 0.14), physics_material="WallStructurePhysicsMaterial"))
 
-    # 8. Right-back black mesh office chair with draped green cloth (5-star caster base, armrests, facing room center)
-    ch_x, ch_y = 1.34, 1.05
-    chair_rz = -0.60
-
-    def _chair_local_to_world(lx: float, ly: float) -> Tuple[float, float]:
-        return (
-            ch_x + lx * math.cos(chair_rz) - ly * math.sin(chair_rz),
-            ch_y + lx * math.sin(chair_rz) + ly * math.cos(chair_rz),
-        )
-
-    # 5-star spoked caster base
-    visuals.append(make_cylinder("chair_base_hub", body, "MatBlackTrim", 0.045, 0.06, ch_x, ch_y, mat_top_z + 0.065))
-    for i in range(5):
-        ang = math.radians(72.0 * i)
-        leg_x = ch_x + 0.5 * 0.27 * math.cos(ang)
-        leg_y = ch_y + 0.5 * 0.27 * math.sin(ang)
-        visuals.append(make_box(f"chair_base_leg_{i}", body, "MatBlackTrim", 0.27, 0.032, 0.025, leg_x, leg_y, mat_top_z + 0.055, rz=ang))
-        cx_w = ch_x + 0.26 * math.cos(ang)
-        cy_w = ch_y + 0.26 * math.sin(ang)
-        visuals.append(make_cylinder(f"chair_caster_{i}", body, "MatBlackTrim", 0.022, 0.042, cx_w, cy_w, mat_top_z + 0.021, axis="Y"))
-    # Gas-lift stem
-    visuals.append(make_cylinder("chair_stem", body, "MatBlackTrim", 0.026, 0.34, ch_x, ch_y, mat_top_z + 0.25))
-    # Seat pan
-    visuals.append(make_box("chair_seat", body, "MatChairMesh", 0.48, 0.46, 0.055, ch_x, ch_y, mat_top_z + 0.45, rz=chair_rz))
-    # Backrest placed cleanly behind the seat (local +Y = back direction)
-    bx, by = _chair_local_to_world(0.0, 0.21)
-    visuals.append(make_box("chair_back", body, "MatChairMesh", 0.45, 0.045, 0.48, bx, by, mat_top_z + 0.72, rz=chair_rz))
-    # Rear spine bracket connecting seat to backrest
-    sx_b, sy_b = _chair_local_to_world(0.0, 0.185)
-    visuals.append(make_box("chair_back_spine", body, "MatBlackTrim", 0.09, 0.05, 0.16, sx_b, sy_b, mat_top_z + 0.42, rz=chair_rz))
-    # Two T-armrests (vertical posts + top pads)
-    for side, lx in (("left", -0.24), ("right", 0.24)):
-        ax, ay = _chair_local_to_world(lx, 0.02)
-        visuals.append(make_box(f"chair_arm_post_{side}", body, "MatBlackTrim", 0.03, 0.04, 0.21, ax, ay, mat_top_z + 0.56, rz=chair_rz))
-        visuals.append(make_box(f"chair_arm_pad_{side}", body, "MatChairMesh", 0.06, 0.26, 0.025, ax, ay, mat_top_z + 0.67, rz=chair_rz))
-    # Sleeker draped green cloth: thin seat layer + front folded overhang
-    visuals.append(make_box("chair_green_cloth", body, "MatGreenCloth", 0.46, 0.44, 0.022, ch_x, ch_y, mat_top_z + 0.49, rz=chair_rz - 0.08))
-    fx, fy = _chair_local_to_world(0.0, -0.23)
-    visuals.append(make_box("chair_green_cloth_front", body, "MatGreenCloth", 0.42, 0.022, 0.16, fx, fy, mat_top_z + 0.42, rz=chair_rz - 0.05))
-    collisions.append(CollisionPrim("col_office_chair", body, "cylinder", (ch_x, ch_y, mat_top_z + 0.49), (0.31, 0.49), axis="Z", physics_material="WallStructurePhysicsMaterial"))
+    # 8. Right-wall storage bins (the mat-resting office chair is intentionally omitted
+    #    and belongs in the World layer on top of floor-mat-001 to avoid 2 cm sink).
 
     for idx, (by, mat_name) in enumerate(((0.20, "MatStorageWhite"), (-0.26, "MatStorageWhite"), (-0.72, "MatCardboard"))):
         visuals.append(make_box(f"right_bin_{idx}", body, mat_name, 0.32, 0.36, 0.24, 1.70, by, subfloor_t + 0.12))
@@ -539,6 +644,9 @@ def main() -> None:
         materials=materials,
         png_by_mat=png_by_mat,
     )
+    _postprocess_usd(usd_path, root_name="RoboticsLab001")
+    _postprocess_mujoco(xml_path)
+    _postprocess_glb(glb_path)
 
     # Render 4 studio preview views from open front (-Y) and below ceiling (Z < 2.70 m)
     cameras: Dict[str, Tuple[List[float], List[float], float]] = {
