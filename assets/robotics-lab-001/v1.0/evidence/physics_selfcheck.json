@@ -9,17 +9,17 @@
     "top_load_kg": 2.2,
     "drop_height_m": 0.15,
     "push_vel_m_s": 0.65,
-    "support_z_m": 0.025
+    "support_z_m": 0.005
   },
   "asset_aabb_min_m": [
-    -2.515817680136274,
-    -3.1108920808055034,
-    -1.1034902961603967
+    -2.2316477090088913,
+    -2.448371268127121,
+    -0.39352605961068976
   ],
   "asset_aabb_max_m": [
-    2.744517995457596,
-    3.5154684542971486,
-    3.8093778377756635
+    2.633176009740062,
+    3.025783342419774,
+    3.1744294662220773
   ],
   "tests": {
     "T1_rest_3s": {
@@ -79,18 +79,18 @@
           0.25
         ],
         "top_load_kg": 2.2,
-        "support_z_m": 0.025,
+        "support_z_m": 0.005,
         "support_xy_m": [
           0.0,
           0.349999904632567
         ],
-        "initial_box_bottom_z_m": 0.044999999999999984,
-        "final_box_bottom_z_m": 0.02494286658888717,
-        "final_box_top_z_m": 0.2749428666035292,
-        "rest_bottom_error_m": -5.7133411112832155e-05,
-        "xy_drift_last_1s_m": 1.392609736787665e-07,
+        "initial_box_bottom_z_m": 0.024999999999999994,
+        "final_box_bottom_z_m": 0.004942866589967315,
+        "final_box_top_z_m": 0.25494286660244936,
+        "rest_bottom_error_m": -5.71334100326849e-05,
+        "xy_drift_last_1s_m": 1.5400410381976575e-07,
         "z_jitter_last_1s_m": 0.0,
-        "max_angular_speed_last_1s_rad_s": 2.077763568912656e-09,
+        "max_angular_speed_last_1s_rad_s": 2.0597495532461246e-09,
         "finite": true,
         "diverged": false
       }
@@ -103,5 +103,5 @@
     "Isaac 原生 PhysX 状态必须如实保留为 NOT_RUN，严禁标为 PASS。",
     "原始 MJCF 文件未修改，所有测试场景仅在内存中组装。"
   ],
-  "support_z_m": 0.025
+  "support_z_m": 0.005
 }
