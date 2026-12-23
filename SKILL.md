@@ -56,13 +56,13 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     - 原生 Isaac `isaac_gate.py` 用 **`--support-prim <prim_name>`** 读取该碰撞体的世界坐标 `(support_x, support_y, support_z)`；在 GPU 服务器（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）跑 `kind: scene` 零拷贝跨资产 World 时，在远端临时目录保留同级相对布局 `assets/<asset>/versions/<ver>/...`。
   - **无 GPU 采集同学安抚与双档盖章**：
     - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。明确告知采集同学：本地通关即完成 90% 采集建模工作，可先交草稿包给 GPU 负责同学补跑最后一关，不必焦虑。
-    - GPU 服务器跑完原生 Isaac Sim PhysX（`dt=0.002 s`，`1500` 步，`UsdPhysicsMaterial` 校验；`static_support` 测 `2.2 kg` 顶载，`dynamic_prop` 测 `0.15 m` 跌落 + 侧推滑停）后执行：
+    - 静态资产跑完原生 Isaac Sim PhysX（`dt=0.002 s`、`1500` 步、`UsdPhysicsMaterial` 校验、`2.2 kg` 顶载）后执行：
       ```bash
       python3 scripts/workflow_tools.py sanitize-isaac --static <isaac_static.json> --articulated <isaac_articulated.json> --output <ver>/evidence/isaac_physx_selfcheck.json
       python3 scripts/workflow_tools.py sync --version-dir <ver>
       python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md
       ```
-      *(非关节 `dynamic_prop` 将同一份报告同时传给 `--static` 和 `--articulated`。)* 双 PASS → 盖章 **`✅ 双引擎全通关完工`**。
+      静态双 PASS → 盖章 **`✅ 双引擎全通关完工`**。动态资产按 [T1–T4 协议](references/gp-standards-and-gates.md#dynamic_prop纸箱框架布箱等搬运件) 分别验收两引擎，保留同一轮的原生静置、跌落、侧向滑停和双件堆叠收据。缺原生收据时保留 HOLD。
   - **正式包统一模板**：`models/usd/` 与 `models/mujoco/` 平级（必要时加 `models/eden/` 消费配置）；`README`、`manifest`、根 `SHA256SUMS`、`preview` 必需，`source`/`evidence`/`scorecard` 按类型与素材权利配置；不塞原始视频或缓存，并跑过严格包校验器。
   - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；未实现的 profile 同样标 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
 
