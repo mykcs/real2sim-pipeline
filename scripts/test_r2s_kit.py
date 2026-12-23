@@ -151,6 +151,25 @@ def test_2_desk_backward_compat(tmp: Path) -> str:
         export_usda(usd_p, "MiniDesk", vis, cols, mats, pmats, articulated=True, bodies=bodies, joints=joints)
         mj_p = export_mujoco(ver / "models/mujoco", "mini_desk", vis, cols, mats, bodies, joints, sliding_mu=0.45, articulated=True)
         export_glb(ver / "models/glb/mini_desk.glb", vis, mats, {"top_mat": png})
+        # Textured visual geometry must keep its source UV and PNG in the native package.
+        mj_root = ET.parse(mj_p).getroot()
+        tex = mj_root.find("./asset/texture[@name='top_matTexture']")
+        assert tex is not None and (mj_p.parent / tex.attrib["file"]).read_bytes() == png
+        material = mj_root.find("./asset/material[@name='top_mat']")
+        assert material is not None and material.attrib["texture"] == "top_matTexture"
+        for mesh in mj_root.findall("./asset/mesh"):
+            obj = mj_p.parent / mesh.attrib["file"]
+            assert obj.suffix == ".obj" and "\nvt " in obj.read_text()
+        # Missing authoring texture is a hard failure rather than a silently flat render.
+        (ver / "models/usd/textures/top.png").unlink()
+        try:
+            export_mujoco(tmp / "missing" / "mujoco", "missing", vis, cols, mats, bodies, joints, 0.45)
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("Missing texture accepted")
+        (ver / "models/usd/textures/top.png").write_bytes(png)
+
     else:
         usd_p.parent.mkdir(parents=True, exist_ok=True)
         usd_p.write_text(

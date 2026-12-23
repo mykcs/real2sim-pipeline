@@ -346,6 +346,21 @@ def write_binary_stl(path: Path, parts: Sequence[MeshPart], origin: Tuple[float,
     path.write_bytes(b"r2s_kit binary visual STL".ljust(80, b"\x00") + struct.pack("<I", len(tris)) + b"".join(tris))
 
 
+def _write_visual_obj(path: Path, parts: Sequence[MeshPart], origin: Tuple[float, float, float]) -> None:
+    """Preserve source positions and UVs; OBJ is used only for non-contact visuals."""
+    lines, offset = [], 1
+    for part in parts:
+        positions = part.positions - np.asarray(origin, dtype=np.float32)
+        if len(part.uvs) != len(positions) or not np.isfinite(part.uvs).all():
+            raise ValueError(f"Invalid UVs for textured visual {part.name}")
+        lines.extend("v " + " ".join(format(float(x), ".9g") for x in row) for row in positions)
+        lines.extend("vt " + " ".join(format(float(x), ".9g") for x in row) for row in part.uvs)
+        for face in part.indices.reshape(-1, 3):
+            lines.append("f " + " ".join(f"{int(i)+offset}/{int(i)+offset}" for i in face))
+        offset += len(positions)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def export_usda(
     out_path: Path,
     root_name: str,
@@ -593,11 +608,25 @@ def export_mujoco(
     grouped: Dict[Tuple[str, str], List[MeshPart]] = {}
     for p in visuals:
         grouped.setdefault((p.body, p.material), []).append(p)
+    textured = {m.name: m for m in materials if m.texture_rel}
+    texture_paths = {}
+    for name, material in textured.items():
+        rel = Path(material.texture_rel)
+        if rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() != ".png":
+            raise ValueError(f"Invalid package-relative PNG texture: {rel}")
+        source = mj_dir.parent / "usd" / rel
+        if not source.is_file():
+            raise FileNotFoundError(f"Missing shared visual texture: {source}")
+        target = mj_dir / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+        texture_paths[name] = rel.as_posix()
     mesh_entries = []
     for (bn, mat), parts in sorted(grouped.items()):
         mn = sanitize_prim_name(f"{bn}_{mat}")
-        rel = f"meshes/{mn}.stl"
-        write_binary_stl(mj_dir / rel, parts, orig_map.get(bn, (0.0, 0.0, 0.0)))
+        rel = f"meshes/{mn}.obj" if mat in textured else f"meshes/{mn}.stl"
+        writer = _write_visual_obj if mat in textured else write_binary_stl
+        writer(mj_dir / rel, parts, orig_map.get(bn, (0.0, 0.0, 0.0)))
         mesh_entries.append((mn, rel, bn, mat))
 
     quat = {"X": "0.7071068 0 0.7071068 0", "Y": "0.7071068 -0.7071068 0 0", "Z": "1 0 0 0"}
@@ -619,7 +648,12 @@ def export_mujoco(
     ]
     for m in materials:
         r, g, b = m.base_color_rgb
-        lines.append(f'    <material name="{sanitize_prim_name(m.name)}" rgba="{r:.3f} {g:.3f} {b:.3f} 1" specular="{max(0.15, 1.0 - m.roughness):.2f}" shininess="0.4"/>')
+        if m.name in textured:
+            mk = sanitize_prim_name(m.name)
+            lines.append(f'    <texture name="{mk}Texture" type="2d" file="{texture_paths[m.name]}"/>')
+            lines.append(f'    <material name="{mk}" texture="{mk}Texture" rgba="1 1 1 1" specular="{max(0.0, 1.0-m.roughness):.2f}" shininess="{max(0.0, 1.0-m.roughness):.2f}"/>')
+        else:
+            lines.append(f'    <material name="{sanitize_prim_name(m.name)}" rgba="{r:.3f} {g:.3f} {b:.3f} 1" specular="{max(0.15, 1.0 - m.roughness):.2f}" shininess="0.4"/>')
     for mn, rel, _, _ in mesh_entries:
         lines.append(f'    <mesh name="{mn}" file="{rel}" inertia="shell"/>')
     lines += ["  </asset>", "  <worldbody>"]
