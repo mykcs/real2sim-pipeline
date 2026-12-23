@@ -1,6 +1,6 @@
 # real2sim-pipeline
 
-Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
+Real-to-Sim Asset Skill v2.2（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
 
 全面兼容 **`static_support`**（升降桌、货架、笼车自由门、流利条滚轮）与 **`dynamic_prop`**（瓦楞纸箱、柔顺框架布箱）两大物理模式，内置“盲推 → 预览 → 实测反思修正”引导工作流，以及 **MuJoCo + 原生 Isaac Sim PhysX** 双引擎必考门禁。
 
@@ -8,8 +8,20 @@ Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物�
 
 - [SKILL.md](./SKILL.md) — 完整 `S0–S4` 五步引导工作流、云端↔本地交接规范、执行命令，以及由 `sync_skill_contract.py` 自动锁定的第 4 节代码契约（全部 6 个 Dataclass、`exporters.py` `PUBLIC_API` 精确签名、双 JSON 骨架）
 
+## 已有 World 快速组合
+
+优先复用已有固定版本资产；复制或删除实例无需重新建模。以下为去外壳并将已有地垫底面降低 5 mm 的示例：
+
+```bash
+python3 scripts/compose_world.py --from-dir <world-version-dir> --id <new-world-id> \
+  --remove <shell-asset-id> --z-offset -0.005 --studio-lighting --preview
+```
+
+只支持已有静态引用组合的复制、按资产 ID 删除及统一 Z 偏移；不支持的布局明确拒绝。生成独立 v1.0 candidate、固定相对模型引用、原生 MuJoCo 预览、统一包和哈希；不改输入资产、不更新消费者 catalog、不跑原生双引擎物理测试或发布。无 `--preview` 时只生成模型草稿。正式验收与平台接入继续按 SKILL.md。
+
 ## Python 工具链与脚本（唯一权威源）
 
+- [scripts/compose_world.py](./scripts/compose_world.py) — 既有静态 World 快速克隆、去组件与显式高度偏移；候选包不自动升版。
 - [scripts/r2s_kit/contract.py](./scripts/r2s_kit/contract.py) — 类型契约定义（`ASSET_MODES`、`CollisionPrim` 的 `sphere`/`capsule` 与 `engine_override`、`PhysicsMaterialDef` 柔顺/滚阻参数、`JointDef.passive_free`、11 项方法披露键、USD 预检阈值）
 - [scripts/r2s_kit/exporters.py](./scripts/r2s_kit/exporters.py) — 纯 Python + NumPy 参数化建模原语（`make_box`、`make_cylinder`、`make_sphere`、`make_capsule`、`make_rounded_rect_prism`、`make_prism_xz`）与 `OpenUSD` / `MJCF` / `GLB` / `PNG` 导出器
 - [scripts/sync_skill_contract.py](./scripts/sync_skill_contract.py) — 零时间戳防漂移同步脚本（`--write` / `--check`），锁定 `SKILL.md` 第 4 节与 Python 源码/模板逐字节一致（围栏外正文 `<= 200` 行，全文 `<= 450` 行）
@@ -21,7 +33,7 @@ Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物�
 - [scripts/workflow_tools.py](./scripts/workflow_tools.py) — `snapshot-blind`（盲猜基线保护）、`reflect`（偏差核算与联动清单）、`sanitize-isaac`（Isaac 证据脱敏合并）、`sync` 与状态徽章
 - [scripts/render_delivery_card.py](./scripts/render_delivery_card.py) — 校验 `provenance_scorecard.json` 并渲染带双引擎完工状态的 `DELIVERY_CARD.md`
 - [scripts/test_r2s_kit.py](./scripts/test_r2s_kit.py) — v2.1 七项自动化回归测试（契约同步、升降桌向后兼容、动态柔顺布箱、自由滚轮与跨引擎碰撞覆盖、全仓隐私扫描、v2.1 政策与一键总闸、`P2 → P3` 标定计算器）
-- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — v2.0 向后兼容自检脚本
+- [scripts/selftest_skill.py](./scripts/selftest_skill.py) — 向后兼容自检及 World 快速组合回归（含负例）
 
 ## 规范文档、模板与评测
 
@@ -42,6 +54,7 @@ Real-to-Sim Asset Skill v2.1（`/no-prose` 单链接云端入口版）：从物�
 ```bash
 python3 -m py_compile scripts/r2s_kit/*.py scripts/*.py
 python3 scripts/sync_skill_contract.py --check
+python3 scripts/selftest_skill.py
 python3 scripts/test_r2s_kit.py
 ```
 

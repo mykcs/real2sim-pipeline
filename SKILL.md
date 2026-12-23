@@ -1,16 +1,22 @@
 ---
 name: real2sim-pipeline
-description: Use when creating or upgrading physics-reliable (G2/P2, and optional P2->P3 micro-interaction calibration) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation. Do NOT use for general 3D art rendering or unrelated coding tasks.
+description: Use when creating or upgrading physics-reliable (G2/P2, and optional P2->P3 micro-interaction calibration) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation; also compose or edit Worlds from pinned existing assets. Do NOT use for general 3D art rendering or unrelated coding tasks.
 ---
 
-# Real-to-Sim Asset Skill (v2.1 · `/no-prose`)
+# Real-to-Sim Asset Skill (v2.2 · `/no-prose`)
 
 Cloud Brain Entry (SINGLE FILE): **read ONLY this `SKILL.md`**.
-All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas are embedded in the auto-synced fenced block at the bottom via `scripts/sync_skill_contract.py` — no second URL is required. All quality rules are enforced by scripts, not prose.
+All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas are embedded in the auto-synced fenced block at the bottom via `scripts/sync_skill_contract.py` — no second URL is required. Executable gates protect package and physics facts; human visual approval and external permissions remain explicit.
 
 ## 1. Guided 5-Step Workflow (`S0 → S4`)
 
 Always announce the current step in plain Chinese before acting. **Protect non-expert data-collection students from jargon (use deep-learning analogies)**: never dump raw English enum menus; explain `RL DR` as "物理世界的数据增强（Data Augmentation）", `GLB` as "浏览器里肉眼看长相的 3D 图", `MuJoCo` + `Isaac Sim` as "两个不同的物理仿真考场（类比 PyTorch 与 TensorRT 双端推理校验）", and `G2/P2` as "外观准 + 物理能交互"。
+
+### S0 先分流：只做对用户目标有用的工作
+- **新资产/新实物重建**：走完整 S0→S4；**已有 World 复制、删除实例、统一 Z 偏移**：走 `compose_world` 快速路径（如下）；任意新增/移动实例先编辑单一组合配置并使用已有消费者生成工具，当前 CLI 不支持则明示，不重新建模、不重新索要视频或测量、不修改子资产、跳过 S2；**局部修复**：只检查变更范围对应门禁；**仅交付/接入**：先读回既有包、收据与权限，不因上传/写文档重新实验。已明确的普通可逆选择直接做，不重复询问。
+- **快速组合**：先找已存在的固定版本与 World 配置；保留未明确要求变更的 XY、朝向和相对高度。对现有静态 World 去除外壳并将地垫底面从 0.005 m 移到 0，可运行 `python3 scripts/compose_world.py --from-dir <原版本目录> --id <新ID> --remove <外壳asset_id> --z-offset -0.005 --studio-lighting --preview`；输出独立 v1.0 candidate，保留原包；`--preview` 使用已有 MuJoCo 环境，省略则只生成模型草稿（不满足正式包预览要求）。门户注册属于消费仓库，不由本工具写 catalog 或自动发布。Z 偏移为显式设计选择、不是测量或通用默认；仅支持固定静态实例与明确一种 attach root 的既有组合，不支持的布局拒绝并说明，不自造万能工具。
+- **速度优先**：先生成本地候选供用户看（目标机器生成≤30s、端到端≤2min，非已证明指标，GPU 排队另算）；只有用户认可布局/目标后才补正式双引擎门禁。已有消费者工具优先复用；不得为每个 World 写专用门户逻辑、重复维护三份布局或把构建成功当作验收成功。新复杂能力先以一个真实任务验证增益，无关工作不展开。
+- **边界**：Asset 是独立模型，World 是环境实例组合；机器人、初始位姿、箱子扰动、任务成功条件属于机器人/任务配置（只有明确要求才纳入该 World）。训练站位从既有成功配置与机器人碰撞/可达性验证推导，不能把例子当通用标准。仅保留地垫的 World 不自动增加地面，地垫外支承缺失须明示。
 
 - **`S0_INTAKE` (先判定物体角色与有无实物，再自然分流)**
   1. **确认新旧**：是全新物体（分配 `lowercase-kebab-001`），还是升级仓库已有资产（递增版本 `v0.2`，旧版本只读严禁覆盖）。
@@ -55,7 +61,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     - **跨目录路径解析**：`run_physics_gate.py` 按外层 MJCF 所在目录解析 `<asset><model file>`（子模型内 `meshdir`/`texturedir`/`include` 由 MuJoCo 相对该子模型目录解析），可从任意 cwd 调用，缺失依赖会非零报错。
     - 原生 Isaac `isaac_gate.py` 用 **`--support-prim <prim_name>`** 读取该碰撞体的世界坐标 `(support_x, support_y, support_z)`；在 GPU 服务器（Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0）跑 `kind: scene` 零拷贝跨资产 World 时，在远端临时目录保留同级相对布局 `assets/<asset>/versions/<ver>/...`。
   - **无 GPU 采集同学安抚与双档盖章**：
-    - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。明确告知采集同学：本地通关即完成 90% 采集建模工作，可先交草稿包给 GPU 负责同学补跑最后一关，不必焦虑。
+    - 本地 `MuJoCo` PASS + Isaac `NOT_RUN` → 体检卡如实盖章 **`⚠️ 尚未完工（半成品草稿）：缺必考项 Isaac Sim 原生 PhysX 测试`**。本地通关只代表已有测试通过，可先交候选包；不得猜测完成百分比。
     - 静态资产跑完原生 Isaac Sim PhysX（`dt=0.002 s`、`1500` 步、`UsdPhysicsMaterial` 校验、`2.2 kg` 顶载）后执行：
       ```bash
       python3 scripts/workflow_tools.py sanitize-isaac --static <isaac_static.json> --articulated <isaac_articulated.json> --output <ver>/evidence/isaac_physx_selfcheck.json
@@ -63,7 +69,8 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
       python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md
       ```
       静态双 PASS → 盖章 **`✅ 双引擎全通关完工`**。动态资产按 [T1–T4 协议](references/gp-standards-and-gates.md#dynamic_prop纸箱框架布箱等搬运件) 分别验收两引擎，保留同一轮的原生静置、跌落、侧向滑停和双件堆叠收据。缺原生收据时保留 HOLD。
-  - **跨引擎视觉验收**：同资产/World 用同机位、视野、分辨率的原生图对照；材质、纹理 UV、颜色、相对亮度及灯具一致性为独立门禁，不用碰撞代理图替代；渲染器差异须实证说明，视觉变更不得冒用旧输入哈希的物理收据。 已证实为线性像素的原生输出保留 raw，网页展示仅做标准 sRGB 编码，不使用任意调色掩盖差异。
+  - **按变更选择最小充分验收**：文档/门户只跑链接、哈希、构建、真实浏览器；纯视觉改动跑同机位原生渲染并按输入哈希比较编译物理字段/碰撞子树，旧物理收据仍标历史，不能安全证明等价时才重跑受影响门禁；增删/移动实例验证引用、碰撞、支承面与受影响双引擎 profile；质量、摩擦、碰撞或关节变化必须重跑对应物理门禁。只加载不代表任务成功。GPU 先读当前授权、连接、隔离与资源规则，禁止重复 writer、盲目重试、未经授权启动或改共享环境。
+  - **跨引擎视觉验收**：同资产/World 用同机位、视野、分辨率的原生图对照；材质、纹理 UV、颜色、相对亮度及灯具一致性为独立门禁，不用碰撞代理图替代；渲染器差异须实证说明，视觉变更不得冒用旧输入哈希的物理收据。 已证实为线性像素的原生输出保留 raw，网页展示仅做标准 sRGB 编码，不使用任意调色掩盖差异。先声明同机位 ROI 的相对亮度比、容许阈值和停止条件；说明光照模型/阴影/反射差异，低误差更好但不要求像素一致。实验室案例三区域最大 5.93%（目标≤15%），不是通用行业标准或 lux 误差；绝对照度未测、最后阴影试验未达标即回退并停止。
   - **正式包统一模板**：`models/usd/` 与 `models/mujoco/` 平级（必要时加 `models/eden/` 消费配置）；`README`、`manifest`、根 `SHA256SUMS`、`preview` 必需，`source`/`evidence`/`scorecard` 按类型与素材权利配置；不塞原始视频或缓存，并跑过严格包校验器。
   - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；未实现的 profile 同样标 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
 
@@ -73,14 +80,14 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
     4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头后进入团队平台交付。
-  - **本地门户预览只是中间检查**：确认 `?family=world` 只展示活跃 `scene`、`background` 归在 Assets、`deprecated` 已隐藏且版本列表干净，避免合并后被只读历史逼出补丁。**本地资产门户/3D 预览通过不等于团队平台最终交付**。
+  - **本地门户预览只是中间检查**：确认 Assets 与 Worlds 一级分开，`?family=world` 只展示活跃 `scene`（不限数量）、`background` 归 Assets、`deprecated` 隐藏；每项真实版本有选择器（即使只有 v1.0），不得虚构稳定版本。World 组成与数量、路径及引擎入口由固定版本配置生成，3D 浏览器碰撞预览、Isaac 原生渲染、MuJoCo 原生渲染明确三栏；完整路径可见可复制，复制成功绿色反馈后恢复，专业信息默认折叠。预览候选与正式发布隔离，未上线路径明确为目标路径。**本地资产门户/3D 预览通过不等于团队平台最终交付**。
   - **S4 真实团队平台交付链路**：
     1. **生成消费投影**：用生成器从 canonical 包生成经授权的消费投影并重算 metadata 与 `SHA256SUMS`（不手工双写）；平台契约不同则写显式 adapter（如把 `asset_id@version` 转成相对 `item_root` 路径）。
     2. **按既有接口注册**：使用平台既有注册 API、PR 或目录约定（例如资产 YAML 放入 `item_root`，场景 `world.yaml` 放入 `world_root`）；新增共享目录与重启共享面板均须维护者确认。
     3. **真实消费 witness**：在目标团队平台（非生产者本地预览站）页面/API 找到至少目标 Asset 与 World，核对版本/分类/预览/路径，并在既有引擎环境实际加载模型（仅加载则只报加载通过，不宣称物理任务 PASS）。
-    4. **移交证据**：记录负责人/维护者确认、平台入口/URL、版本与模型 SHA-256、witness 证据与限制后移交；平台或上游权限不足时交付可审查候选与维护者操作步骤并标 `HOLD`，不伪造已上线。
+    4. **移交证据**：记录负责人/维护者确认、平台入口/URL、版本与模型 SHA-256、witness 证据与限制后移交；平台或上游权限不足时交付可审查候选（准确 base/head、diff、PR 草稿、正负测试、当前模型哈希实际加载 witness 与兼容/回滚），标 `HOLD`；遵守明确的 PR 提交审批边界，未经授权不得提交、合并、发布或重启。输入变化使旧 witness 失效时只更新受影响的候选证据。
   - **Dataset 对接边界**：按平台对 Dataset 的实际定义对接经审核导出的数据，并取得明确的素材共享同意；否则不发布原始素材并如实记录 `NOT_RUN`/`HOLD`。
-  - **诚实的依赖链 `stable` 纪律**：组合 World 升 `stable` 前优先把上游关键 `candidate` 依赖（如 floor-mat）一并升 `stable`；若暂不升级，必须在 `DELIVERY_CARD.md` 如实写明依赖边界。
+  - **诚实的依赖链 `stable` 纪律**：组合 World 升 `stable` 前核对依赖固定版本均具备真实验收与 stable 资格，不把 candidate 当 stable；依赖不满足时保留候选并说明。版本收口只针对用户指定对象，经批准作废过渡版本，保留 Git 历史与其他资产；本方 PR 走 exact-head CI、合并后 main 读回，独立验收与执行者自述分开。
   - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
@@ -92,9 +99,10 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
 - Read `references/gp-standards-and-gates.md` ONLY when calibrating G0–G3 / P0–P3 grade boundaries.
 - Read `references/friction-and-dr-priors.md` ONLY when choosing nominal unmeasured friction values or `RL DR` ranges.
 - Read `references/tech-radar.md` ONLY when justifying why a geometry backend (Python CAD vs Sculta vs Blender vs 3DGS) was chosen or rejected.
+- Read `references/world-composition-case.md` ONLY when evaluating the fast-composition route, visual stop rule or consumer handoff against the recorded case.
 - Read `references/p2-to-p3-calibration.md` ONLY when real-robot deployment exposes a contact mismatch (slipping, slide distance error, roller drag, soft-box squeeze) and you are upgrading an asset from `P2` to `P3`.
 
-## 4. Embedded v2.1 Contract & Exporter Signatures (Auto-Synced)
+## 4. Embedded core v2.1 Contract & Exporter Signatures (Auto-Synced)
 
 <!-- BEGIN:AUTO_CONTRACT -->
 > Auto-generated by `python3 scripts/sync_skill_contract.py --write`. Do not edit manually; verify with `--check`.
