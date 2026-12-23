@@ -63,6 +63,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
       python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md
       ```
       静态双 PASS → 盖章 **`✅ 双引擎全通关完工`**。动态资产按 [T1–T4 协议](references/gp-standards-and-gates.md#dynamic_prop纸箱框架布箱等搬运件) 分别验收两引擎，保留同一轮的原生静置、跌落、侧向滑停和双件堆叠收据。缺原生收据时保留 HOLD。
+  - **跨引擎视觉验收**：同资产/World 用同机位、视野、分辨率的原生图对照；材质、纹理 UV、颜色、相对亮度及灯具一致性为独立门禁，不用碰撞代理图替代；渲染器差异须实证说明，视觉变更不得冒用旧输入哈希的物理收据。
   - **正式包统一模板**：`models/usd/` 与 `models/mujoco/` 平级（必要时加 `models/eden/` 消费配置）；`README`、`manifest`、根 `SHA256SUMS`、`preview` 必需，`source`/`evidence`/`scorecard` 按类型与素材权利配置；不塞原始视频或缓存，并跑过严格包校验器。
   - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；未实现的 profile 同样标 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
 
