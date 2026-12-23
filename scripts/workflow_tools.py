@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 from r2s_kit.contract import METHOD_KEYS
+from evidence_binding import snapshot, receipt_status, PHYSICS_TEST_IDS
 
 CASCADE_HINTS = {
     "height_z_m": "检查：立柱重叠量、摇把/横梁净空、桌面碰撞顶面 z、质心 Z、俯视/特写相机高度",
@@ -104,12 +107,60 @@ def cmd_sanitize_isaac(static_p: Path, art_p: Path, out_p: Path) -> None:
         "static": st,
         "articulated": ar,
     }
+    binding = st.get("input_binding")
+    if isinstance(binding, dict) and binding == ar.get("input_binding") and binding.get("engine") == "isaac":
+        combined["input_binding"] = binding
+    elif overall == "PASS":
+        combined["overall_status"] = "HOLD"
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(json.dumps(combined, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"SANITIZED_ISAAC_EVIDENCE: {out_p} (overall={overall})")
+    print(f"SANITIZED_ISAAC_EVIDENCE: {out_p} (overall={combined['overall_status']})")
 
 
-def cmd_sync(ver_dir: Path) -> None:
+def cmd_run_bound(version: Path, raw: Path, command: list[str]) -> int:
+    """Adapt the existing native static gate CLI; no new physics tests."""
+    version, raw = version.resolve(), raw.resolve()
+    before = snapshot(version)
+    if raw.exists() or not command:
+        raise ValueError("fresh output path and native gate command required")
+    def arg(flag):
+        return command[command.index(flag) + 1] if command.count(flag) == 1 else None
+    if not arg("--out") or Path(arg("--out")).resolve() != raw:
+        raise ValueError("native gate --out must match fresh --raw path")
+    if not arg("--run-id") or "--strict-support" not in command:
+        raise ValueError("native gate requires explicit --run-id and --strict-support")
+    entries = []
+    for flag in ("--static-usd", "--articulated-usd"):
+        if arg(flag):
+            rel = Path(arg(flag)).resolve().relative_to(version).as_posix()
+            if rel not in before or not rel.endswith(".usda"):
+                raise ValueError("native USD entry not bound")
+            entries.append(rel)
+    if not arg("--static-usd") or set(entries) != {p for p in before if p.startswith(("models/usd/", "models/isaac/")) and p.endswith(".usda") and p.count("/") == 2}:
+        raise ValueError("native CLI must cover all standalone top-level USD entries; use consumer gate for other layouts")
+    result = subprocess.run(command, check=False)
+    if result.returncode or not raw.is_file():
+        return result.returncode or 2
+    if before != snapshot(version):
+        raise ValueError("model inputs changed during native gate")
+    data = json.loads(raw.read_text())
+    variants = data.get("isaac_physx", {})
+    runtime = data.get("runtime", {})
+    expected = {"static", "articulated"} if arg("--articulated-usd") else {"static"}
+    if data.get("run_id") != arg("--run-id") or set(variants) != expected or not all(isinstance(v, dict) and v.get("status") == "PASS" for v in variants.values()) or runtime.get("isaacsim_version") in (None, "", "unknown"):
+        raise ValueError("native receipt does not establish expected variants and runtime")
+    receipt = {
+        "schema": "r2s-native-physx-gate-combined/v1", "overall_status": "PASS", "mode": "static_support",
+        "runtime": runtime, "run_id": data.get("run_id"), "raw_sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), **variants,
+        "input_binding": {"engine": "isaac", "model_sha256": before},
+    }
+    out = version / "evidence/isaac_physx_selfcheck.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(_strip_private(receipt), ensure_ascii=False, indent=2) + "\n")
+    return 0
+
+
+def cmd_sync(ver_dir: Path, skip_mujoco: bool = False) -> None:
     sc_p = ver_dir / "provenance_scorecard.json"
     sc = json.loads(sc_p.read_text(encoding="utf-8"))
 
@@ -128,27 +179,38 @@ def cmd_sync(ver_dir: Path) -> None:
 
     pg = sc["physics_gate"]
     mj_p = ver_dir / "evidence" / "physics_selfcheck.json"
-    if mj_p.exists():
+    mj_status = "NOT_RUN" if skip_mujoco else receipt_status(ver_dir, mj_p.name, "mujoco")
+    isaac_status = receipt_status(ver_dir, "isaac_physx_selfcheck.json", "isaac")
+    if mj_status in {"PASS", "FAIL"}:
         mj = json.loads(mj_p.read_text(encoding="utf-8"))
         pg["mujoco_version"] = str(mj.get("mujoco_version", "NOT_RUN"))
         pg["mode"] = str(mj.get("mode", "static_support"))
         pg["dt_s"] = float(mj.get("dt_s", 0.002))
-        pg["overall_status"] = str(mj.get("overall_status", "NOT_RUN"))
         raw_t = mj.get("tests", {})
-        if isinstance(raw_t, dict):
-            pg["tests"] = [
-                {"test_id": tid, "status": str(td.get("status", "NOT_RUN")), "summary": str(td.get("summary") or f"{tid}: {td.get('status')}"), "metrics": td.get("metrics", {})}
-                for tid, td in raw_t.items()
-            ]
-
-    isaac_p = ver_dir / "evidence" / "isaac_physx_selfcheck.json"
-    if isaac_p.exists():
-        iev = json.loads(isaac_p.read_text(encoding="utf-8"))
-        pg["isaac_native_physx"] = str(iev.get("overall_status", "NOT_RUN"))
-        pg["isaac_evidence"] = "evidence/isaac_physx_selfcheck.json"
+        pg["tests"] = [
+            {"test_id": tid, "status": str(td.get("status", "NOT_RUN")), "summary": str(td.get("summary") or f"{tid}: {td.get('status')}"), "metrics": td.get("metrics", {})}
+            for tid, td in raw_t.items()
+        ]
     else:
-        pg["isaac_native_physx"] = "NOT_RUN"
-        pg["isaac_evidence"] = ""
+        pg["mujoco_version"] = "NOT_RUN"
+        pg["tests"] = [
+            {"test_id": tid, "status": mj_status, "summary": "Current input has no accepted MuJoCo evidence.", "metrics": {}}
+            for tid in PHYSICS_TEST_IDS[pg["mode"]]
+        ]
+    if isaac_status == "PASS":
+        native = json.loads((ver_dir / "evidence/isaac_physx_selfcheck.json").read_text())
+        if native.get("mode") != pg["mode"]:
+            isaac_status = "HOLD"
+    pg["overall_status"] = mj_status
+    pg["isaac_native_physx"] = isaac_status
+    pg["isaac_evidence"] = "evidence/isaac_physx_selfcheck.json" if isaac_status == "PASS" else ""
+    for key, status in (("mujoco_physics_gate", mj_status), ("isaac_native_physx", isaac_status)):
+        m_map[key]["status"] = "adopted" if status in {"PASS", "FAIL"} else "not_adopted"
+        m_map[key]["note"] = f"Current evidence status: {status}."
+    manifest_p = ver_dir / "manifest.json"
+    manifest = json.loads(manifest_p.read_text()) if manifest_p.exists() else {}
+    if (sc["asset"].get("version_tag") == "stable" or manifest.get("version_tag") == "stable") and (mj_status, isaac_status) != ("PASS", "PASS"):
+        raise ValueError("stable requires current bound dual-engine PASS; historical asset is unchanged")
 
     # Epistemic check: no PASS test may mention NOT_RUN
     for t in pg.get("tests", []):
@@ -197,6 +259,10 @@ def cmd_status(ver_dir: Path) -> None:
     sc = json.loads((ver_dir / "provenance_scorecard.json").read_text(encoding="utf-8"))
     pg = sc.get("physics_gate", {})
     mj_s, is_s = pg.get("overall_status", "NOT_RUN"), pg.get("isaac_native_physx", "NOT_RUN")
+    if mj_s == "PASS" and receipt_status(ver_dir, "physics_selfcheck.json", "mujoco", pg.get("mode")) != "PASS":
+        mj_s = "HOLD"
+    if is_s == "PASS" and receipt_status(ver_dir, "isaac_physx_selfcheck.json", "isaac", pg.get("mode")) != "PASS":
+        is_s = "HOLD"
     if mj_s == "PASS" and is_s == "PASS":
         badge = "✅ 双引擎全通关完工（MuJoCo + 原生 Isaac Sim PhysX 双 PASS）"
     elif mj_s == "PASS":
@@ -245,6 +311,11 @@ def main() -> None:
 
     p_sync = sub.add_parser("sync")
     p_sync.add_argument("--version-dir", type=Path, required=True)
+    p_sync.add_argument("--skip-mujoco", action="store_true")
+    p_bound = sub.add_parser("run-bound", help="Run native standalone gate with fresh raw receipt and pre/post model hashes")
+    p_bound.add_argument("--version-dir", type=Path, required=True)
+    p_bound.add_argument("--raw", type=Path, required=True)
+    p_bound.add_argument("command", nargs=argparse.REMAINDER)
 
     p_st = sub.add_parser("status")
     p_st.add_argument("--version-dir", type=Path, required=True)
@@ -257,7 +328,10 @@ def main() -> None:
     elif args.cmd == "sanitize-isaac":
         cmd_sanitize_isaac(args.static, args.articulated, args.output)
     elif args.cmd == "sync":
-        cmd_sync(args.version_dir.resolve())
+        cmd_sync(args.version_dir.resolve(), args.skip_mujoco)
+    elif args.cmd == "run-bound":
+        command = args.command[1:] if args.command[:1] == ["--"] else args.command
+        sys.exit(cmd_run_bound(args.version_dir.resolve(), args.raw.resolve(), command))
     elif args.cmd == "status":
         cmd_status(args.version_dir.resolve())
 

@@ -3,7 +3,7 @@
 本仓库（`real2sim-pipeline`）在根目录同时放了两套有意共存的东西。无论你是云端大脑（Cloud Brain）、本地执行 Agent（Codex / Claude Code），还是 AI Studio Build，都**必须**遵守以下边界：
 
 ## 1. 唯一权威源（Single Source of Truth：纯 Python Skill）
-- **唯一云端入口**：`SKILL.md`（云端大脑只读这 1 个文件即可；第 4 节契约由 `scripts/sync_skill_contract.py` 自动锁定，禁止手工乱改）。
+- **唯一云端入口**：`SKILL.md`（云端大脑先读这 1 个文件，参考资料按需加载；第 4 节契约由 `scripts/sync_skill_contract.py` 自动锁定，禁止手工乱改）。
 - **核心权威实现**：`scripts/`（包含 `scripts/r2s_kit/`、`check_usd_physics_preflight.py`、`run_physics_gate.py`、`audit_asset_bundle.py`、`workflow_tools.py`、`render_delivery_card.py`、`sync_skill_contract.py`、`test_r2s_kit.py`）、`assets/`、`references/` 与 `evals/`。
 - 只要改动了 `scripts/r2s_kit/` 或 `assets/*.template.json`，必须按顺序执行：
   ```bash

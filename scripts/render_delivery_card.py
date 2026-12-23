@@ -18,6 +18,7 @@ import math
 import re
 import sys
 from pathlib import Path
+from evidence_binding import receipt_status, PHYSICS_TEST_IDS
 
 SCHEMA_VERSION = "1.0"
 TOOL_NAME = "render_delivery_card.py"
@@ -76,10 +77,6 @@ REQUIRED_NON_TRAINING_KEYS = [
     "logos_stickers",
 ]
 ALLOWED_PHYSICS_STATUS = {"PASS", "FAIL", "HOLD", "NOT_RUN", "UNKNOWN"}
-PHYSICS_TEST_IDS = {
-    "static_support": ["T1_rest_3s", "T2_top_load_stability"],
-    "dynamic_prop": ["T1_rest_3s", "T2_drop_impact", "T3_lateral_push", "T4_two_box_stack"],
-}
 DR_REQUIRED_KEYS = ["friction", "size_scale", "mass_scale"]
 ALLOWED_P3_CAL_STATUS = {"not_needed_yet", "recommended", "completed"}
 
@@ -687,6 +684,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"VALIDATION_ERROR: 无法解析 JSON: {exc}", file=sys.stderr)
         return 1
     errors, computed_ledger = validate_scorecard(data)
+    pg = data.get("physics_gate", {}) if isinstance(data, dict) else {}
+    if isinstance(pg, dict):
+        for key, name, engine in (("overall_status", "physics_selfcheck.json", "mujoco"), ("isaac_native_physx", "isaac_physx_selfcheck.json", "isaac")):
+            if pg.get(key) == "PASS" and receipt_status(path.parent, name, engine, pg.get("mode")) != "PASS":
+                errors.append(f"{key}=PASS lacks current bound evidence")
+    if isinstance(data, dict) and isinstance(data.get("asset"), dict) and data["asset"].get("version_tag") == "stable":
+        if not isinstance(pg, dict) or (pg.get("overall_status"), pg.get("isaac_native_physx")) != ("PASS", "PASS"):
+            errors.append("stable requires dual-engine PASS")
     if errors:
         for err in errors:
             print(f"VALIDATION_ERROR: {err}", file=sys.stderr)

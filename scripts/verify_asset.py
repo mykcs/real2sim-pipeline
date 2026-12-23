@@ -96,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             args.mode,
             "--output",
             str(ver / "evidence" / "physics_selfcheck.json"),
+            "--version-dir", str(ver),
         ]
         if args.support_z is not None:
             mj_cmd += ["--support-z", str(args.support_z)]
@@ -118,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # 4. Sync scorecard & verify all 11 technology rationale entries
     sync_cmd = [py, str(SCRIPTS_DIR / "workflow_tools.py"), "sync", "--version-dir", str(ver)]
+    if args.skip_mujoco:
+        sync_cmd += ["--skip-mujoco"]
     if not _run_step("4/5 Scorecard 同步与 11 项技术披露校验", sync_cmd):
         return 1
 

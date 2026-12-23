@@ -203,8 +203,10 @@ def test_2_desk_backward_compat(tmp: Path) -> str:
 
     if HAS_NUMPY and HAS_MUJOCO and mj_p is not None:
         gate_out = ver / "evidence/physics_selfcheck.json"
-        _run([sys.executable, str(ROOT / "scripts/run_physics_gate.py"), "--mjcf", str(mj_p), "--mode", "static_support", "--output", str(gate_out)])
+        _run([sys.executable, str(ROOT / "scripts/run_physics_gate.py"), "--mjcf", str(mj_p), "--mode", "static_support", "--output", str(gate_out), "--version-dir", str(ver)])
         rep = json.loads(gate_out.read_text(encoding="utf-8"))
+        from evidence_binding import receipt_status
+        assert receipt_status(ver, gate_out.name, "mujoco", "static_support") == "PASS"
         assert rep["overall_status"] == "PASS", f"Desk MuJoCo gate failed: {rep}"
         return "PASS (exporters + preflight + MuJoCo static_support gate)"
     return "PASS (contract + preflight + workflow; MuJoCo/NumPy NOT_RUN in this env)"
