@@ -1,12 +1,16 @@
 # real2sim-pipeline
 
-Real-to-Sim Asset Skill v2.2（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
+Real-to-Sim Asset Skill v2.2.1（`/no-prose` 单链接云端入口版）：从物体环拍视频出发，制作可复现、物理可靠的 **G2/P2 仿真资产**（`OpenUSD` + `MuJoCo MJCF` + `GLB` + 透明交付体检卡 `DELIVERY_CARD.md`）。
 
 全面兼容 **`static_support`**（升降桌、货架、笼车自由门、流利条滚轮）与 **`dynamic_prop`**（瓦楞纸箱、柔顺框架布箱）两大物理模式，内置“盲推 → 预览 → 实测反思修正”引导工作流，以及 **MuJoCo + 原生 Isaac Sim PhysX** 双引擎必考门禁。
 
 ## 云端大脑单链接入口（只读 1 个文件）
 
 - [SKILL.md](./SKILL.md) — 完整 `S0–S4` 五步引导工作流、云端↔本地交接规范、执行命令，以及由 `sync_skill_contract.py` 自动锁定的第 4 节代码契约（全部 6 个 Dataclass、`exporters.py` `PUBLIC_API` 精确签名、双 JSON 骨架）
+
+## 默认协作：AI Studio + MacBook Agent
+
+AI Studio 主导需求、设计、代码编写、证据审查与节奏；MacBook Agent 仅负责必须在真实本地/授权服务器环境执行的工作。按 [SKILL.md §2](./SKILL.md) 发送单一执行工单，并要求四段回执：状态、日志/QA JSON、实际图片绝对路径、环境与仓库确认。图片目录默认在 Finder 打开；本机路径仅用于私下交接，不进入公开仓库。若云端具备经核实且已授权的直接执行能力，无需用户中转。
 
 ## 已有 World 快速组合
 

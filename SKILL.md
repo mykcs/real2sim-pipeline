@@ -3,7 +3,7 @@ name: real2sim-pipeline
 description: Use when creating or upgrading physics-reliable (G2/P2, and optional P2->P3 micro-interaction calibration) Real-to-Sim simulation assets (OpenUSD, MuJoCo MJCF, GLB, DELIVERY_CARD.md) from capture videos, field measurements, catalog blueprints, or synthetic imagination for robotic manipulation; also compose or edit Worlds from pinned existing assets. Do NOT use for general 3D art rendering or unrelated coding tasks.
 ---
 
-# Real-to-Sim Asset Skill (v2.2 · `/no-prose`)
+# Real-to-Sim Asset Skill (v2.2.1 · `/no-prose`)
 
 Cloud Brain Entry (SINGLE FILE): **read ONLY this `SKILL.md`**.
 All typed contracts, `exporters.py` `PUBLIC_API` signatures, and compact JSON schemas are embedded in the auto-synced fenced block at the bottom via `scripts/sync_skill_contract.py` — no second URL is required. Executable gates protect package and physics facts; human visual approval and external permissions remain explicit.
@@ -43,7 +43,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   - **大型房间/场景多锚点交叉收敛**：至少取 3 个独立已知尺寸或国标锚点交叉校验（如逐排视频对齐地垫网格 + GB 2099 86 型墙面插座 ~0.34 m + GB 4351.1 MFZ/ABC4 灭火器 ~0.49 m + 已知尺寸家具）；**严禁用单个物体误差线性外推到整间房高度/深度**。
   - **无垫房间壳的家具归属**：原本放在地垫上的家具（如办公椅）改放 World 层并置于 `Z = mat_top`，避免与独立地垫资产互穿。
   - **灯光校准边界**：发光材质 ≠ 实际照明；校准固定视角/曝光/色彩映射，核对 USD 灯光与 MJCF `<light>` 各自语义与单位（不直接等同）；校准只调光与材质亮度，不改碰撞/几何/物理参数，候选版本不覆写已发布 `stable`。
-  - **极简大白话汇报 + 自适应执行**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”；**若当前 AI 可直接操作本机终端则直接替同学跑完命令，仅在纯网页无法操控本机时才输出 `HANDOFF_TO_LOCAL` 块并告知同学直接复制交给本地 AI 助手执行**。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）；同日视觉迭代未获用户肉眼定稿确认前先在本地构建/预览，不要把多个过渡版本目录合入 `main`（已合入版本只读不代表要把未验收草稿逐个发进主线）；若过渡版已合入，经负责人明确拍板后用普通前向 PR 收口为唯一目标版本（严禁 `force-push`），同步更新 `asset.json`/catalog/USD/MJCF/YAML 引用与预览图/GLB，并在归位版本路径重跑双引擎、strict 包校验与哈希清单，无关资产版本保持不动。
+  - **极简大白话汇报 + 自适应执行**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”；**按 §2 默认云端主导协作：云端先完成能完成的设计/代码/审查，只把需要真实本机或服务器的执行交给 MacBook；已有授权且可直接执行时无需人肉转发。** **必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）；同日视觉迭代未获用户肉眼定稿确认前先在本地构建/预览，不要把多个过渡版本目录合入 `main`（已合入版本只读不代表要把未验收草稿逐个发进主线）；若过渡版已合入，经负责人明确拍板后用普通前向 PR 收口为唯一目标版本（严禁 `force-push`），同步更新 `asset.json`/catalog/USD/MJCF/YAML 引用与预览图/GLB，并在归位版本路径重跑双引擎、strict 包校验与哈希清单，无关资产版本保持不动。
 
 - **`S2_REFLECT` (拿卷尺核对 & 联动改模 — 仅盲猜核对路线)**
   - 看完初版图后提醒同学：*"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
@@ -91,9 +91,35 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
 
-## 2. Adaptive Execution & Split-Brain Handoff Rule
-- If the agent has direct local shell access, run the scripts directly for the user instead of asking them to copy-paste commands.
-- When running as a web-only Cloud Brain without local shell access, end every execution turn with one copy-pasteable `HANDOFF_TO_LOCAL` block + at most 4 image paths to return; Local Executor handles mechanical fixes (`uv`/venv, `py_compile`, file copying) autonomously (up to 3 retries). Never fabricate physics results (`NOT_RUN` stays `NOT_RUN`).
+## 2. 默认协作协议：AI Studio（设计与审查） ↔ MacBook Agent（真实执行）
+
+### 2.1 分工与实际能力
+- **默认 Brain = AI Studio**：用户在这里讨论需求、选路、看图、定技术与参数、管节奏、设计验收、写完整可执行代码/补丁/文档、审结果、分析报错与修正方案；能自己完成的文本、推导、检索（有联网权限时优先一手官方资料）与代码编写不下放。不把模型的文本推导冒充真实实测或运行；视频尺寸估算仍按来源标签与不确定性记录。
+- **默认 Executor = MacBook 本地 Agent**：只承接必须访问真实运行环境/文件/权限的操作：读取本机与私仓现状、原样落盘脚本、运行 Python/构建/原生引擎与出图、打包/校验、授权范围内的 Git/SSH/GPU 任务、拉回证据。现实量测或真机动作由获授权的人/实际机器人执行，不假设本地 Agent 能亲测。云端可写 MJCF/URDF/USDA 文本不代表已生成或实际加载模型。
+- **能力按当前工具实际核实**，不是所有 AI Studio/云端会话永久无 Python、网络或 Git 权限；本地 Agent 也不保证可连接 GPU。若 Brain 已有同范围授权且能直接运行/读取，直接用现成能力，无需用户转发，不启动第二 writer；用户明确指定纯执行分工时遵守。仅讨论/审查时不发执行工单。禁止因工具受阻绕过真实权限拒绝。
+- **设计权与执行权分离**：默认本地不得擅改几何/物理参数、材质设计、任务目标、门禁阈值、版本、发布范围或覆盖他人成果；发现问题返还可复现证据及建议。允许授权范围内普通机械修复（环境路径、依赖、编码、拷贝、语法等不改变设计语义的操作）有限尝试（最多 3 次），记录修改/差异、失败与结果；若用户要求原样执行，不能改代码；真正科学/设计决策交 Brain，看图验收由 Brain 结合真实证据向用户确认，不以执行者自述替代独立检查。
+- **逐阶段**：S0 Brain 看素材/定路线与关键参数，本地只盘点实际仓库、接收人工实测；S1/S2 Brain 编写和修订全套代码/配置并审图，本地构建与出图；S3 Brain 定测试、预查 API/阈值和审据，本地跑指定引擎及收取原始日志；S4 Brain 审包与决定交付方案，本地实际校验/打包/按授权入库；P2→P3 Brain 设计/分析真实对照，本地或人工仅执行已批准的测量与运行。所有状态区分 PASS/FAIL/HOLD/NOT_RUN，不伪造。
+
+### 2.2 云端下发工单（`HANDOFF_TO_LOCAL`）
+- 只有必须本地执行时才发，单个可直接复制的工单：当前阶段、目标与停止条件、确定的输入版本/文件及完整代码或精确补丁（已在仓库的脚本直接复用）、准确命令与执行顺序、验收指标、产出位置/视角、哪些禁止修改、是否允许 Git 改动/SSH/GPU/发布。先让本地核对已有结果/当前 writer，已经完成的不要重跑；默认不碰未授权的远端、共享生产或上游 PR。
+- 工单末尾必须原样附下述「四段回传」要求；不要只给泛泛任务句或让本地重新选技术路线。阻塞时仅要求最小缺失信息；Brain 收到回执后审原始证据、决定下一轮必要改动，禁止反复让用户中转不改变结果的日志。
+
+### 2.3 MacBook Agent 四段回传（`HANDOFF_FROM_LOCAL`，可直接复制给 AI Studio）
+1. **执行状态**：工单/阶段、实际 PASS / FAIL / HOLD / NOT_RUN；分别标明建模、渲染、物理门禁运行状态与引擎版本，局部 PASS 不等于 S3/S4 完工。失败保留原始退出码、第一条根因及最后约 30 行 traceback（脱敏，不更改事实）；HOLD/NOT_RUN 说明原因，无则写无。
+2. **核心日志与 QA JSON**：准确命令、输入版本/哈希、运行 ID（若有）、关键指标/阈值/结果、构建摘要、产物与收据路径；短小脱敏 QA JSON 原样完整粘贴，过大时提供完整文件位置 + 必要字段/日志尾部，避免复制整段冗长日志。不得采用旧数据冒充本轮结果。
+3. **待上传给 AI Studio 的图片清单**（单独成块，每行 `描述（引擎/视角/用途）: <Mac绝对路径>`）：列出本轮真实存在且能打开的关键 PNG/JPG（通常 2–4 张，必要对照图不省略）；注明未生成/缺失的图片，禁止捏造路径、把代理图标为原生渲染。默认在 MacBook 的 Finder 打开图片所在目录（`open <图片目录>`），方便用户拖拽；GUI 不可用就说明，不把 `open` 当作上传或成功渲染。需要时另列包/GLB 的绝对路径，不主动打开或上传无关文件。
+4. **环境与仓库确认**：实际运行环境、工作目录、Git 工作树/commit/PR 变更或明确未修改、是否连接远端/实际动作、是否发布、机械修复差异与剩余限制。没有权限或未执行就明确说，不虚构。
+- **回传骨架（填真实值，无则写无 / NOT_RUN，不添加客套话）**：
+  ```text
+  HANDOFF_FROM_LOCAL
+  1. 执行状态：<阶段/工单>；<状态、引擎版本、退出码；失败日志>
+  2. 核心日志与 QA JSON：<命令、输入/哈希、指标、收据、包路径>
+  3. 待上传图片（Mac 绝对路径）：
+     - <引擎/视角/用途>: <实际绝对路径>
+     Finder：<已打开/不可用/无图>
+  4. 环境与仓库确认：<工作目录、Git、远端、发布、改动、剩余限制>
+  ```
+- 本机绝对路径和 Finder 操作只用于用户授权的私密交接，不写入公开 Skill、Commit/PR、资产包或共享发布。上传图像/视频由用户选择或另有明确授权；不外发原始素材、个人信息、凭据或未脱敏日志。Brain 收到路径不等于看到图像，必须实际取得对应图像才做视觉判定；未经确认不把设计建议当成实物证据。
 
 ## 3. Conditional References (Load Only When Needed)
 - Read `references/gp-standards-and-gates.md` ONLY when calibrating G0–G3 / P0–P3 grade boundaries.
