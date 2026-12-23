@@ -22,6 +22,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from evidence_binding import snapshot
+
 DT = 0.002
 GRAVITY = 9.81
 SCHEMA_VERSION = "1.0"
@@ -1236,6 +1238,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         choices=["static_support", "dynamic_prop"],
         help="Physics gate mode",
     )
+    parser.add_argument("--version-dir", type=Path, help="Bind standalone inputs before/after physics run")
     parser.add_argument("--output", "--out", required=True, help="Path to write physics_selfcheck.json")
     parser.add_argument("--top-load-kg", type=float, default=2.2, help="Static support test box mass in kg")
     parser.add_argument("--drop-height", type=float, default=0.15, help="Dynamic drop height in m")
@@ -1265,7 +1268,14 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: --push-vel must be positive", file=sys.stderr)
         return 2
     try:
+        before = snapshot(args.version_dir) if args.version_dir else None
+        if before is not None and mjcf_path.resolve().relative_to(args.version_dir.resolve()).as_posix() not in before:
+            raise ValueError("MJCF entry is not within bound models tree")
         report = run_gate(args)
+        if before is not None:
+            if before != snapshot(args.version_dir):
+                raise ValueError("model inputs changed during run")
+            report["input_binding"] = {"engine": "mujoco", "model_sha256": before}
     except Exception as exc:
         print(f"ERROR: physics gate failed to run: {exc}", file=sys.stderr)
         return 2

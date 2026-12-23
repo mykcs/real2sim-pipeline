@@ -108,6 +108,7 @@ def main() -> None:
         run([sys.executable, str(ROOT / "scripts/workflow_tools.py"), "sync", "--version-dir", str(ver)])
 
         run([sys.executable, str(ROOT / "scripts/test_compose_world.py")])
+        run([sys.executable, str(ROOT / "scripts/test_evidence_binding.py")])
         print("SELFTEST_SKILL_V2_PASS")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

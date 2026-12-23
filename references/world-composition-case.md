@@ -12,3 +12,8 @@
 ## Regression and boundaries
 
 `test_compose_world.py` checks clone/removal/rebase, untouched inputs, exact package SHA coverage, candidate/NOT_RUN status, rejection of unknown removal targets, implicit background lighting removal, input hash drift and existing IDs. `selftest_skill.py` invokes it in the existing CI path. The tool does not register a portal card, claim native Isaac success, execute a physical gate, or automatically promote to stable. Use the consuming repository's standard and actual engine gate for final release. The end-to-end targets in the Skill are goals, not verified production latency guarantees.
+
+## Practical edge cases
+- For the laboratory's video-based dimensions, use independent mat grid, socket, extinguisher and provided furniture size anchors; don't treat a visually inferred model or standard part as measured.
+- A MuJoCo attached model may not carry worldbody lights. Keep actual illumination at the World root once, avoid duplicate lights, compare fixed native camera views. The case found a zero-intensity spotlight configuration; multiple directional fill lights worked in that version. This is a case observation, not a universal renderer setting. Keep linear raw evidence and use standard sRGB encoding for display, not arbitrary grading.
+- Native scene acceptance belongs to the consumer gate, including complete recursive dependencies and support prim in world coordinates. A self-contained model gate has no authority to bless a composed package; exact current input binding is required.
