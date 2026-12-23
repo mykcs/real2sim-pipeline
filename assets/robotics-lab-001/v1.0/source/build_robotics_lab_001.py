@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parametric CAD builder for robotics-lab-001 @ v1.0 (stable matless ceiling-lit shell).
+"""Parametric CAD builder for robotics-lab-001 @ v1.0 (relative lighting calibration).
 
 Single consolidated v1.0 architectural shell: omits the baked-in 3x4 black rubber floor
 tiles and mat-resting office chair so the reserved 3.00 m x 4.00 m center bay is clear for
@@ -7,7 +7,7 @@ World-layer composition of 12 x floor-mat-001 (1.00 m x 1.00 m) plus white-crank
 Retains the grey subfloor, 24-segment U-shaped curved microcement walls, 4 concentric ceiling
 LED rings centered in black channels, solid glowing triangular ceiling lightbox, interior
 ceiling fill lights, and all grey-border props. Exports OpenUSD (.usda + PNG textures),
-MuJoCo (.xml + STLs), GLB, and 4 studio renders into this v1.0 directory.
+MuJoCo (.xml + STLs), GLB, and 4 studio renders into this candidate version directory.
 """
 
 from __future__ import annotations
@@ -22,10 +22,18 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
+import os
+
 VER_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = Path(__file__).resolve().parents[4]
-for _p in (REPO_ROOT / "scripts", REPO_ROOT):
-    if str(_p) not in sys.path:
+_REPO_TOP = VER_DIR.parents[4]
+_R2S_CANDIDATES = [
+    Path(os.environ["R2S_PIPELINE_ROOT"]) if os.environ.get("R2S_PIPELINE_ROOT") else None,
+    _REPO_TOP / "real2sim-pipeline",
+    REPO_ROOT,
+]
+for _p in [REPO_ROOT / "scripts", *([c / "scripts" for c in _R2S_CANDIDATES if c is not None])]:
+    if _p.is_dir() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
 from r2s_kit.contract import (  # noqa: E402
@@ -130,10 +138,9 @@ def _make_triangular_prism(
 
 
 def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
-    """Author MatLedStrip emission and 3 UsdLux.RectLight ceiling lights deterministically.
+    """Author MatLedStrip emission and 4 UsdLux.RectLight lights deterministically.
 
-    RectLight prims have translate-only transforms (identity rotation), so their local -Z
-    emission axis points straight down (-Z world) into the room.
+    Three lights point down; one upward-facing area light approximates bounce.
     """
     text = usd_path.read_text(encoding="utf-8")
     led_pat = re.compile(
@@ -141,7 +148,7 @@ def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
         re.S,
     )
     new_text, n = led_pat.subn(
-        r'\1\n                color3f inputs:emissiveColor = (1.0, 0.99, 0.96)\2',
+        r'\1\n                color3f inputs:emissiveColor = (0.8514, 0.8514, 0.8428)\2',
         text,
         count=1,
     )
@@ -154,8 +161,8 @@ def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
             bool inputs:normalize = true
             float inputs:width = 1.1000
             float inputs:height = 1.1000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1500.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 21000.0
             double3 xformOp:translate = (0.0000, -0.2800, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
@@ -164,8 +171,8 @@ def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
             bool inputs:normalize = true
             float inputs:width = 2.6000
             float inputs:height = 0.5000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1200.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 20000.0
             double3 xformOp:translate = (0.0000, 1.5000, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
@@ -174,10 +181,21 @@ def _postprocess_usd(usd_path: Path, root_name: str = "RoboticsLab001") -> None:
             bool inputs:normalize = true
             float inputs:width = 2.6000
             float inputs:height = 0.5000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1200.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 16000.0
             double3 xformOp:translate = (0.0000, -1.3500, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        def RectLight "CeilingBounceLight"
+        {
+            bool inputs:normalize = true
+            float inputs:width = 1.7000
+            float inputs:height = 1.3000
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 6500.0
+            double3 xformOp:translate = (0.0000, -0.1500, 0.2000)
+            float xformOp:rotateX = 180
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
         }
     }
 """
@@ -197,14 +215,14 @@ def _postprocess_mujoco(xml_path: Path) -> None:
     text = xml_path.read_text(encoding="utf-8")
     text2, n = re.subn(
         r'(<material name="MatLedStrip"[^>]*?)\s*emission="[^"]*"([^>]*?)(/>)',
-        r'\1 emission="1.0"\3',
+        r'\1 emission="0.66"\3',
         text,
         count=1,
     )
     if n != 1:
         text2, n = re.subn(
             r'(<material name="MatLedStrip"[^>]*?)(/>)',
-            r'\1 emission="1.0"\2',
+            r'\1 emission="0.66"\2',
             text,
             count=1,
         )
@@ -213,16 +231,11 @@ def _postprocess_mujoco(xml_path: Path) -> None:
     custom_names = "TopDown|WallLeft|WallRight|BackWallFill|CeilingBounce|TriPanelLight|BackArcLight|FrontBayLight"
     text2 = re.sub(rf'\s*<light name="(?:{custom_names})"[^>]*/>', "", text2)
     lights = (
-        '    <light name="TopDown" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true" intensity="1.0" '
-        'diffuse="0.18 0.18 0.176" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
-        '    <light name="WallLeft" pos="3 -0.5 2.2" dir="-0.88 0.15 -0.45" directional="true" intensity="1.0" '
-        'diffuse="0.22 0.22 0.218" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
-        '    <light name="WallRight" pos="-3 -0.5 2.2" dir="0.88 0.15 -0.45" directional="true" intensity="1.0" '
-        'diffuse="0.22 0.22 0.218" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
-        '    <light name="BackWallFill" pos="0 -3 2.2" dir="0 0.88 -0.45" directional="true" intensity="1.0" '
-        'diffuse="0.19 0.19 0.188" ambient="0.05 0.05 0.05" specular="0.03 0.03 0.03" castshadow="false"/>\n'
-        '    <light name="CeilingBounce" pos="0 0 0.4" dir="0.1 0.05 0.99" directional="true" intensity="1.0" '
-        'diffuse="0.07 0.07 0.069" ambient="0 0 0" specular="0 0 0" castshadow="false"/>\n'
+        '    <light name="TopDown" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true" intensity="1.0" diffuse="0.16524 0.16566 0.15732" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="WallLeft" pos="3 -0.5 2.2" dir="-0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.25272 0.25301 0.23954" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="WallRight" pos="-3 -0.5 2.2" dir="0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.25272 0.25301 0.23954" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="BackWallFill" pos="0 -3 2.2" dir="0 0.88 -0.45" directional="true" intensity="1.0" diffuse="0.21384 0.21586 0.20503" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="CeilingBounce" pos="0 0 0.4" dir="0.1 0.05 0.99" directional="true" intensity="1.0" diffuse="0.0729 0.07329 0.07105" ambient="0 0 0" specular="0 0 0" castshadow="false"/>\n'
     )
     if "<worldbody>" not in text2:
         raise RuntimeError("MJCF worldbody not found")
@@ -243,7 +256,7 @@ def _postprocess_glb(glb_path: Path) -> None:
     changed = 0
     for mat in gltf.get("materials", []):
         if mat.get("name") == "MatLedStrip":
-            mat["emissiveFactor"] = [1.0, 0.99, 0.96]
+            mat["emissiveFactor"] = [0.8514, 0.8514, 0.8428]
             changed += 1
     if changed != 1:
         raise RuntimeError(f"Expected one MatLedStrip material in GLB, found {changed}")
@@ -655,9 +668,10 @@ def main() -> None:
         "view_right_three_quarter": ([1.75, -3.35, 1.75], [-0.35, 0.65, 0.90], 60.0),
         "view_floor_grid_high": ([0.0, -3.55, 2.38], [0.0, 0.25, 0.10], 66.0),
     }
-    rendered = render_mujoco_studio(xml_path, renders_dir, cameras, width=1280, height=720)
     print(f"[OK] Exported USD={usd_path}, MJCF={xml_path}, GLB={glb_path}")
-    print(f"[OK] Rendered {len(rendered)} studio previews: {[str(p) for p in rendered]}")
+    if os.environ.get("R2S_SKIP_RENDER") != "1":
+        rendered = render_mujoco_studio(xml_path, renders_dir, cameras, width=1280, height=720)
+        print(f"[OK] Rendered {len(rendered)} studio previews: {[str(p) for p in rendered]}")
 
 
 if __name__ == "__main__":

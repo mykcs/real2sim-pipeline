@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "asset_id": "robotics-lab-001",
   "version": "v1.0",
-  "label": "机器人实验室整体静态环境（v1.0 稳定去地垫吊顶灯光外壳 / Ceiling-lit Matless Shell）",
+  "label": "Robotics lab shell · calibrated v1.0 stable",
   "kind": "environment",
   "asset_role": "static_support",
   "status": "stable",
@@ -49,21 +49,15 @@
   "source_files": [
     "source/spec.json",
     "source/spec_blind.json",
-    "source/build_robotics_lab_001.py",
-    "provenance_scorecard.json"
+    "source/build_robotics_lab_001.py"
   ],
   "previews": [
+    "renders/isaac_view_front_entrance.png",
     "renders/view_front_entrance.png",
-    "renders/view_left_three_quarter.png",
-    "renders/view_right_three_quarter.png",
-    "renders/view_floor_grid_high.png"
+    "renders/view_left_three_quarter.png"
   ],
   "evidence": [
-    "evidence/physics_selfcheck.json",
-    "evidence/isaac_physx_selfcheck.json",
-    "evidence/lab_gate_raw_isaac.json",
-    "evidence/audit_bundle.json",
-    "DELIVERY_CARD.md"
+    "evidence/release_input_binding.json"
   ],
   "physics": {
     "body_type": "static",
@@ -74,15 +68,13 @@
       "restitution": 0.05
     },
     "mass_kg_assumed": 1350.0,
-    "mujoco_gate": "PASS",
     "mujoco_version": "4.2.0",
-    "isaac_native_physx": "PASS",
-    "isaac_version": "Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 (CPU PhysX)"
+    "isaac_version": "Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 (CPU PhysX)",
+    "verification_scope": "Native engines loaded the shell as a World dependency during tabletop T1/T2. Standalone shell support tests remain historical."
   },
   "notes": [
-    "v1.0 为仓库负责人显式批准收口的唯一 stable 版本（合并并替代早期各过渡版本目录）：4 圈同心 U 形 LED 灯带（offsets = 0.18/0.36/0.54/0.72 m，n_arc=24），每圈 0.064 m 灯带居中于 0.105 m 黑色灯槽（两侧各 20.5 mm 黑边）；中央实心发光三角形灯箱 ceil_tri_panel + 3 根细黑框条；中央 3.00 x 4.00 m 地垫预留区净空，供 World 层拼装 12 x floor-mat-001 与 white-crank-desk-001。",
-    "发光与补光：MJCF MatLedStrip emission=1.0（rgba 0.99/0.99/0.98）、GLB emissiveFactor=[1.0, 0.99, 0.96]、USD emissiveColor=(1.0, 0.99, 0.96) / diffuseColor=(0.99, 0.99, 0.98) / roughness=0.15；MatCeilingWhite 漫反射 0.78 保持天花与灯带对比；MJCF 5 盏 directional=\"true\" intensity=1.0 castshadow=false 柔光方向灯，USD 3 盏 normalize=true 向下 RectLight（intensity 1500/1200/1200）。",
-    "物理碰撞与验收：26/26 个 col_* 解析碰撞体，主承重面 col_subfloor 顶面 Z=0.005 m；服务器 MuJoCo 4.2.0 与原生 Isaac Sim 6.2.0.0 / Isaac Lab 3.0.0 CPU PhysX static_support 门禁均 PASS（--support-z / --support-prim col_subfloor = 0.005 m）。source/spec_blind.json 仅作历史盲推基线对照。"
+    "Current stable shell uses the approved relative lighting calibration. Four OpenUSD area lights and five MuJoCo directional lights.",
+    "The shell is a fixed dependency of the calibrated World. Native World evidence covers static-support T1/T2 on its specified tabletop."
   ],
-  "updated_at": "2026-12-22"
+  "updated_at": "2026-12-23"
 }
