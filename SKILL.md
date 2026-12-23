@@ -64,21 +64,21 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
       ```
       *(非关节 `dynamic_prop` 将同一份报告同时传给 `--static` 和 `--articulated`。)* 双 PASS → 盖章 **`✅ 双引擎全通关完工`**。
   - **正式包统一模板**：`models/usd/` 与 `models/mujoco/` 平级（必要时加 `models/eden/` 消费配置）；`README`、`manifest`、根 `SHA256SUMS`、`preview` 必需，`source`/`evidence`/`scorecard` 按类型与素材权利配置；不塞原始视频或缓存，并跑过严格包校验器。
-  - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
+  - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；未实现的 profile 同样标 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
 
 - **`S4_DELIVER` (30 秒人工终审 + 4 行大白话交作业清单)**
   - 展示 3~4 张多视角图 + `DELIVERY_CARD.md`，并给出 **4 行大白话交作业清单**（严禁硬编码私有仓库名或本机路径）：
     1. **交什么**：把整个版本文件夹提交到团队指定的目标资产仓库，**如实汇报总大小**（建议 `<= 100 MB`，超限仅作软提醒、不作硬阻断）；
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
-    4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
+    4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头后进入团队平台交付。
   - **本地门户预览只是中间检查**：确认 `?family=world` 只展示活跃 `scene`、`background` 归在 Assets、`deprecated` 已隐藏且版本列表干净，避免合并后被只读历史逼出补丁。**本地资产门户/3D 预览通过不等于团队平台最终交付**。
   - **S4 真实团队平台交付链路**：
     1. **生成消费投影**：用生成器从 canonical 包生成经授权的消费投影并重算 metadata 与 `SHA256SUMS`（不手工双写）；平台契约不同则写显式 adapter（如把 `asset_id@version` 转成相对 `item_root` 路径）。
-    2. **按既有接口注册**：将审核后的资产 YAML 放入平台 `item_root`、场景 `world.yaml` 放入 `world_root` 对应目录（或走平台既有注册 API/PR）；新增共享目录与重启共享面板均须维护者确认。
+    2. **按既有接口注册**：使用平台既有注册 API、PR 或目录约定（例如资产 YAML 放入 `item_root`，场景 `world.yaml` 放入 `world_root`）；新增共享目录与重启共享面板均须维护者确认。
     3. **真实消费 witness**：在目标团队平台（非生产者本地预览站）页面/API 找到至少目标 Asset 与 World，核对版本/分类/预览/路径，并在既有引擎环境实际加载模型（仅加载则只报加载通过，不宣称物理任务 PASS）。
     4. **移交证据**：记录负责人/维护者确认、平台入口/URL、版本与模型 SHA-256、witness 证据与限制后移交；平台或上游权限不足时交付可审查候选与维护者操作步骤并标 `HOLD`，不伪造已上线。
-  - **Dataset 对接边界**：仅在获得明确素材共享同意时对接经审核导出的数据；否则不发布原始素材并如实记录 `NOT_RUN`/`HOLD`。
+  - **Dataset 对接边界**：按平台对 Dataset 的实际定义对接经审核导出的数据，并取得明确的素材共享同意；否则不发布原始素材并如实记录 `NOT_RUN`/`HOLD`。
   - **诚实的依赖链 `stable` 纪律**：组合 World 升 `stable` 前优先把上游关键 `candidate` 依赖（如 floor-mat）一并升 `stable`；若暂不升级，必须在 `DELIVERY_CARD.md` 如实写明依赖边界。
   - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
