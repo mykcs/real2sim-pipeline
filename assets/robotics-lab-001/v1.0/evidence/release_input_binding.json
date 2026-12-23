@@ -1,0 +1,21 @@
+{
+  "release_version": "v1.0",
+  "previous_revision": {
+    "commit": "5558af1843ec6296abf96b8c5fc53e8b27cae253",
+    "manifest_sha256": "a845a1f01f427a570cc41df4c092fc3b71863ad095b086acfe3aa2456dc016f6",
+    "model_sha256": {
+      "models/usd/robotics_lab_001.usda": "ec10385dddfa9ef8505547f3f1e99f3b733303fc8424863da31620194b779d53",
+      "models/mujoco/robotics_lab_001.xml": "b697b316625a07d38d1e2dd4d34a2bd4b3514700fcccd6b29696ced0cccba633",
+      "models/glb/robotics_lab_001.glb": "62128dbe706523efe4d86dad1ad9e9f2c9dce31561338fd5574aea7443bf4e0a"
+    }
+  },
+  "model_sha256": {
+    "models/usd/robotics_lab_001.usda": "9a799590311b2291020728464c109db6ab96f98e7bda60a9a47074cbb0f2d479",
+    "models/mujoco/robotics_lab_001.xml": "e0bc7d02d7809e4c48b50af26bdcf461cf1a49ccc32f3274b17a847260610780",
+    "models/glb/robotics_lab_001.glb": "6aee0cbd4c23995dae7a0fb485f3dbdd39afea3eb81e024d5396d855e61e9408"
+  },
+  "relative_visual_calibration": "PASS",
+  "absolute_illuminance": "NOT_RUN",
+  "native_scene_receipt_sha256": "773ad347396a56438dd74e5700ca5b3a2f9fadd34634a7cc951775d0d5442662",
+  "native_scene_scope": "Previously observed MuJoCo 4.2.0 and Isaac Sim 6.2.0.0 CPU PhysX World tabletop T1/T2. Shell model bytes unchanged during stable promotion."
+}

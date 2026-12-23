@@ -84,7 +84,7 @@ def Xform "RoboticsLab001"
                 color3f inputs:diffuseColor = (0.9900, 0.9900, 0.9800)
                 float inputs:roughness = 0.150
                 float inputs:metallic = 0.000
-                color3f inputs:emissiveColor = (1.0, 0.99, 0.96)
+                color3f inputs:emissiveColor = (0.8514, 0.8514, 0.8428)
                 token outputs:surface
             }
         }
@@ -7769,8 +7769,8 @@ def Xform "RoboticsLab001"
             bool inputs:normalize = true
             float inputs:width = 1.1000
             float inputs:height = 1.1000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1500.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 21000.0
             double3 xformOp:translate = (0.0000, -0.2800, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
@@ -7779,8 +7779,8 @@ def Xform "RoboticsLab001"
             bool inputs:normalize = true
             float inputs:width = 2.6000
             float inputs:height = 0.5000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1200.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 20000.0
             double3 xformOp:translate = (0.0000, 1.5000, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
@@ -7789,10 +7789,21 @@ def Xform "RoboticsLab001"
             bool inputs:normalize = true
             float inputs:width = 2.6000
             float inputs:height = 0.5000
-            color3f inputs:color = (1.0000, 0.9800, 0.9500)
-            float inputs:intensity = 1200.0
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 16000.0
             double3 xformOp:translate = (0.0000, -1.3500, 2.6600)
             uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        def RectLight "CeilingBounceLight"
+        {
+            bool inputs:normalize = true
+            float inputs:width = 1.7000
+            float inputs:height = 1.3000
+            color3f inputs:color = (0.9850, 1.0000, 0.9400)
+            float inputs:intensity = 6500.0
+            double3 xformOp:translate = (0.0000, -0.1500, 0.2000)
+            float xformOp:rotateX = 180
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
         }
     }
 }
