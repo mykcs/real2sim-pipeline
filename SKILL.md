@@ -25,6 +25,7 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   4. **5 秒盘点已有资产 + `Asset vs. World` 边界预拆分（建模前必做）**：
      - 先查仓库是否已有可复用的独立物体/地垫/桌子/椅子，**绝不把已有独立资产烘焙进新房间外壳**。
      - 双层模型：Assets = `kind: object`（道具）+ `kind: background`（空摄影棚 / 无垫房间壳，可被多个 Worlds 复用）；Worlds = `kind: scene`（通过零拷贝相对引用组合各 Assets：OpenUSD `prepend references` + MuJoCo `<attach>` + Eden `world_*.yaml`）。MuJoCo `<attach>` **不继承**子模型 `<worldbody>` 的 `<light>`：外壳带顶灯时 World 组合脚本须把外壳 `<light>` 显式写入顶层 `<worldbody>` 并核对 `nlight` 无重复；自发光材质只让灯面发亮、不替代室内光源（MuJoCo 4.2 实测 `directional="false"` 会解析成 `intensity=0` 聚光灯压暗画面，均匀补光优先用多盏斜向 `directional="true" castshadow="false"` 灯并实测渲染亮度）。
+  5. **开工先定交付终点**：明确产出类型（Dataset / Asset / World）、目标团队平台及其既有接口/维护者、来源素材权利与共享授权；未获共享授权的原始素材不入 Dataset 或共享库。
 
 - **`S1_DRAFT` (两类指标分级 + 透明技术选型 + 初版预览把关)**
   - **强弱两类指标明确区分（避免同学拿游标卡尺纠结细节）**：
@@ -35,12 +36,14 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
   - **v2.1 通用物理规则**：自由门铰链/无限滚轮用 `JointDef.passive_free(...)`（滚轮 `limits=None`）；跨引擎碰撞差异（如滚轮 MuJoCo `sphere` vs USD `cylinder`）用 `CollisionPrim.engine_override`；柔顺布箱用 `PhysicsMaterialDef(mj_solref=..., mj_solimp=...)` 并在交付卡声明非大形变布料仿真。
   - **大型房间/场景多锚点交叉收敛**：至少取 3 个独立已知尺寸或国标锚点交叉校验（如逐排视频对齐地垫网格 + GB 2099 86 型墙面插座 ~0.34 m + GB 4351.1 MFZ/ABC4 灭火器 ~0.49 m + 已知尺寸家具）；**严禁用单个物体误差线性外推到整间房高度/深度**。
   - **无垫房间壳的家具归属**：原本放在地垫上的家具（如办公椅）改放 World 层并置于 `Z = mat_top`，避免与独立地垫资产互穿。
+  - **灯光校准边界**：发光材质 ≠ 实际照明；校准固定视角/曝光/色彩映射，核对 USD 灯光与 MJCF `<light>` 各自语义与单位（不直接等同）；校准只调光与材质亮度，不改碰撞/几何/物理参数，候选版本不覆写已发布 `stable`。
   - **极简大白话汇报 + 自适应执行**：用 3~5 句人话总结“选用的技术与未用项、建议卷尺量的 3~5 个关键数、预览图重点看哪儿”；**若当前 AI 可直接操作本机终端则直接替同学跑完命令，仅在纯网页无法操控本机时才输出 `HANDOFF_TO_LOCAL` 块并告知同学直接复制交给本地 AI 助手执行**。**必须检查初版多视角预览图后再推进**（`blind_then_reflect` → `S2_REFLECT`；其余路线跳过 `S2` → `S3_VERIFY`）；同日视觉迭代未获用户肉眼定稿确认前先在本地构建/预览，不要把多个过渡版本目录合入 `main`（已合入版本只读不代表要把未验收草稿逐个发进主线）；若过渡版已合入，经负责人明确拍板后用普通前向 PR 收口为唯一目标版本（严禁 `force-push`），同步更新 `asset.json`/catalog/USD/MJCF/YAML 引用与预览图/GLB，并在归位版本路径重跑双引擎、strict 包校验与哈希清单，无关资产版本保持不动。
 
 - **`S2_REFLECT` (拿卷尺核对 & 联动改模 — 仅盲猜核对路线)**
   - 看完初版图后提醒同学：*"初版模型和预览图已出，现在可以把真实测量尺寸发给我了，我来核算猜错多少并联动修正。"*
   - 运行 `python3 scripts/workflow_tools.py reflect --old-spec <ver>/source/spec_blind.json --new-spec <ver>/source/spec.json --scorecard <ver>/provenance_scorecard.json`，联动修正高度/重叠/关节/质心/相机并重建，**重拍并检查更新后的预览图再进 `S3_VERIFY`**。
   - **大场景复核**：房间/场景级偏差也须用 ≥3 个独立/国标锚点交叉收敛（铁律见 `S1_DRAFT`），不得拿单个物体误差线性外推整屋尺寸；核对家具是否已按地垫高度归入正确的 World 层。
+  - **亮度/色度对照边界**：手机自动曝光（AE）参考仅做相对亮度/色度对照；无可靠光度参考时绝对照度 lux 记 `NOT_RUN` 或 `assumed`，不冒充 `measured`。
 
 - **`S3_VERIFY` (一键本地总闸 + 双引擎必考规则)**
   - **MuJoCo 与原生 Isaac Sim PhysX 均为正式完工必考项**。按 `<mode>` ∈ `{static_support, dynamic_prop}`（USD 默认放 `<ver>/models/usd/`，兼容旧 `<ver>/models/isaac/`）：
@@ -60,6 +63,8 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
       python3 scripts/render_delivery_card.py --scorecard <ver>/provenance_scorecard.json --output <ver>/DELIVERY_CARD.md
       ```
       *(非关节 `dynamic_prop` 将同一份报告同时传给 `--static` 和 `--articulated`。)* 双 PASS → 盖章 **`✅ 双引擎全通关完工`**。
+  - **正式包统一模板**：`models/usd/` 与 `models/mujoco/` 平级（必要时加 `models/eden/` 消费配置）；`README`、`manifest`、根 `SHA256SUMS`、`preview` 必需，`source`/`evidence`/`scorecard` 按类型与素材权利配置；不塞原始视频或缓存，并跑过严格包校验器。
+  - **按 manifest/kind/role 分派双引擎 profile**：`static_support`、`dynamic_prop`、笼车专用或 scene/world 闭包与原相对布局各用对应 profile，不把专用测试套到无关资产；profile 不匹配非零拒绝或 HOLD；收据绑定输入 SHA 与 `run_id`，不自动升 `stable`。
 
 - **`S4_DELIVER` (30 秒人工终审 + 4 行大白话交作业清单)**
   - 展示 3~4 张多视角图 + `DELIVERY_CARD.md`，并给出 **4 行大白话交作业清单**（严禁硬编码私有仓库名或本机路径）：
@@ -67,7 +72,13 @@ Always announce the current step in plain Chinese before acting. **Protect non-e
     2. **别交什么**：原始环拍视频、`.exr`、个人电脑路径和密钥**严禁**放进该文件夹（原始视频单独存团队约定的备份位置）；
     3. **旧版别动**：升级旧资产时绝不改动历史版本目录；
     4. **快速过审**：把 3~4 张预览图和 `DELIVERY_CARD.md` 发给负责人扫 30 秒，点头即收工。
-  - **合并 PR 前先查本地门户预览**：确认 `?family=world` 只展示活跃 `scene`、`background` 归在 Assets、`deprecated` 已隐藏且版本列表干净，避免合并后被只读历史逼出额外的版本号补丁。
+  - **本地门户预览只是中间检查**：确认 `?family=world` 只展示活跃 `scene`、`background` 归在 Assets、`deprecated` 已隐藏且版本列表干净，避免合并后被只读历史逼出补丁。**本地资产门户/3D 预览通过不等于团队平台最终交付**。
+  - **S4 真实团队平台交付链路**：
+    1. **生成消费投影**：用生成器从 canonical 包生成经授权的消费投影并重算 metadata 与 `SHA256SUMS`（不手工双写）；平台契约不同则写显式 adapter（如把 `asset_id@version` 转成相对 `item_root` 路径）。
+    2. **按既有接口注册**：将审核后的资产 YAML 放入平台 `item_root`、场景 `world.yaml` 放入 `world_root` 对应目录（或走平台既有注册 API/PR）；新增共享目录与重启共享面板均须维护者确认。
+    3. **真实消费 witness**：在目标团队平台（非生产者本地预览站）页面/API 找到至少目标 Asset 与 World，核对版本/分类/预览/路径，并在既有引擎环境实际加载模型（仅加载则只报加载通过，不宣称物理任务 PASS）。
+    4. **移交证据**：记录负责人/维护者确认、平台入口/URL、版本与模型 SHA-256、witness 证据与限制后移交；平台或上游权限不足时交付可审查候选与维护者操作步骤并标 `HOLD`，不伪造已上线。
+  - **Dataset 对接边界**：仅在获得明确素材共享同意时对接经审核导出的数据；否则不发布原始素材并如实记录 `NOT_RUN`/`HOLD`。
   - **诚实的依赖链 `stable` 纪律**：组合 World 升 `stable` 前优先把上游关键 `candidate` 依赖（如 floor-mat）一并升 `stable`；若暂不升级，必须在 `DELIVERY_CARD.md` 如实写明依赖边界。
   - **可选 `P2 → P3` 真机微标定预留口子（不提前内卷）**：`provenance_scorecard.json` 与 `DELIVERY_CARD.md` 已内置 `p3_calibration` 代码口子（默认 `not_needed_yet`，先用 P2 + 宽 DR 进训练）；仅当真机暴露明确接触失配（打滑、滑距差 >30%、流利条卡顿/冲速、软箱漏抓）时，新建递增版本并按 `references/p2-to-p3-calibration.md` 做 3–5 次受控微实验，运行 `python3 scripts/calibrate_p2_to_p3.py`（自动生成 `evidence/p3_calibration.json`、将实测接触对 `source` 升为 `measured`、收窄 `DR` 并同步更新 `p3_calibration.status="completed"`），再重跑 `verify_asset.py` + 原生 Isaac Sim PhysX 晋级 `P3`。
   - **Skill 仓库维护铁律**：改动 `scripts/r2s_kit/` 或 `assets/*.template.json` 后必跑 `python3 scripts/sync_skill_contract.py --write && python3 scripts/sync_skill_contract.py --check`（正文 `<= 200` 行，全文 `<= 450` 行）。
