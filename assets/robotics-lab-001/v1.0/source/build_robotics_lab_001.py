@@ -32,7 +32,7 @@ _R2S_CANDIDATES = [
     _REPO_TOP / "real2sim-pipeline",
     REPO_ROOT,
 ]
-for _p in [REPO_ROOT / "scripts", *([c / "scripts" for c in _R2S_CANDIDATES if c is not None])]:
+for _p in reversed([*([c / "scripts" for c in _R2S_CANDIDATES if c is not None]), REPO_ROOT / "scripts"]):
     if _p.is_dir() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
@@ -215,14 +215,14 @@ def _postprocess_mujoco(xml_path: Path) -> None:
     text = xml_path.read_text(encoding="utf-8")
     text2, n = re.subn(
         r'(<material name="MatLedStrip"[^>]*?)\s*emission="[^"]*"([^>]*?)(/>)',
-        r'\1 emission="0.66"\3',
+        r'\1 emission="0.49"\3',
         text,
         count=1,
     )
     if n != 1:
         text2, n = re.subn(
             r'(<material name="MatLedStrip"[^>]*?)(/>)',
-            r'\1 emission="0.66"\2',
+            r'\1 emission="0.49"\2',
             text,
             count=1,
         )
@@ -231,11 +231,11 @@ def _postprocess_mujoco(xml_path: Path) -> None:
     custom_names = "TopDown|WallLeft|WallRight|BackWallFill|CeilingBounce|TriPanelLight|BackArcLight|FrontBayLight"
     text2 = re.sub(rf'\s*<light name="(?:{custom_names})"[^>]*/>', "", text2)
     lights = (
-        '    <light name="TopDown" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true" intensity="1.0" diffuse="0.16524 0.16566 0.15732" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
-        '    <light name="WallLeft" pos="3 -0.5 2.2" dir="-0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.25272 0.25301 0.23954" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
-        '    <light name="WallRight" pos="-3 -0.5 2.2" dir="0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.25272 0.25301 0.23954" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
-        '    <light name="BackWallFill" pos="0 -3 2.2" dir="0 0.88 -0.45" directional="true" intensity="1.0" diffuse="0.21384 0.21586 0.20503" ambient="0.0486 0.0502 0.05075" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
-        '    <light name="CeilingBounce" pos="0 0 0.4" dir="0.1 0.05 0.99" directional="true" intensity="1.0" diffuse="0.0729 0.07329 0.07105" ambient="0 0 0" specular="0 0 0" castshadow="false"/>\n'
+        '    <light name="TopDown" pos="0 0.3 3.5" dir="0 0.15 -0.99" directional="true" intensity="1.0" diffuse="0.22307 0.22364 0.21238" ambient="0.06804 0.07028 0.07105" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="WallLeft" pos="3 -0.5 2.2" dir="-0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.34117 0.34156 0.32338" ambient="0.06804 0.07028 0.07105" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="WallRight" pos="-3 -0.5 2.2" dir="0.88 0.15 -0.45" directional="true" intensity="1.0" diffuse="0.34117 0.34156 0.32338" ambient="0.06804 0.07028 0.07105" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="BackWallFill" pos="0 -3 2.2" dir="0 0.88 -0.45" directional="true" intensity="1.0" diffuse="0.28868 0.29141 0.27679" ambient="0.06804 0.07028 0.07105" specular="0.01944 0.02008 0.0203" castshadow="false"/>\n'
+        '    <light name="CeilingBounce" pos="0 0 0.4" dir="0.1 0.05 0.99" directional="true" intensity="1.0" diffuse="0.10000 0.10000 0.09750" ambient="0.00000 0.00000 0.00000" specular="0 0 0" castshadow="false"/>\n'
     )
     if "<worldbody>" not in text2:
         raise RuntimeError("MJCF worldbody not found")

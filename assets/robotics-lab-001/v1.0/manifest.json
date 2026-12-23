@@ -57,7 +57,8 @@
     "renders/view_left_three_quarter.png"
   ],
   "evidence": [
-    "evidence/release_input_binding.json"
+    "evidence/release_input_binding.json",
+    "evidence/visual_parity.json"
   ],
   "physics": {
     "body_type": "static",

@@ -11,11 +11,20 @@
   },
   "model_sha256": {
     "models/usd/robotics_lab_001.usda": "9a799590311b2291020728464c109db6ab96f98e7bda60a9a47074cbb0f2d479",
-    "models/mujoco/robotics_lab_001.xml": "e0bc7d02d7809e4c48b50af26bdcf461cf1a49ccc32f3274b17a847260610780",
+    "models/mujoco/robotics_lab_001.xml": "4b3f74c3f72abbee35dd5ba8d55fae27b03c43990b1185e208d9e95782af72ab",
     "models/glb/robotics_lab_001.glb": "6aee0cbd4c23995dae7a0fb485f3dbdd39afea3eb81e024d5396d855e61e9408"
   },
   "relative_visual_calibration": "PASS",
   "absolute_illuminance": "NOT_RUN",
   "native_scene_receipt_sha256": "773ad347396a56438dd74e5700ca5b3a2f9fadd34634a7cc951775d0d5442662",
-  "native_scene_scope": "Previously observed MuJoCo 4.2.0 and Isaac Sim 6.2.0.0 CPU PhysX World tabletop T1/T2. Shell model bytes unchanged during stable promotion."
+  "native_scene_scope": "Historical original native World tabletop T1/T2; current visual-only shell changes preserve compiled physical fields and exact collision geometry. No new dynamic experiment.",
+  "prior_stable_revision": {
+    "commit": "1529601ae9dac557371a0ffbff491ad5019f2cea",
+    "binding_sha256": "f5cbb5ac32af3d7a711d497266eeb57eb1e7a0f75ce1f817d01805d3b11d9df8",
+    "model_sha256": {
+      "models/usd/robotics_lab_001.usda": "9a799590311b2291020728464c109db6ab96f98e7bda60a9a47074cbb0f2d479",
+      "models/mujoco/robotics_lab_001.xml": "e0bc7d02d7809e4c48b50af26bdcf461cf1a49ccc32f3274b17a847260610780",
+      "models/glb/robotics_lab_001.glb": "6aee0cbd4c23995dae7a0fb485f3dbdd39afea3eb81e024d5396d855e61e9408"
+    }
+  }
 }
