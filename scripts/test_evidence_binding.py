@@ -10,6 +10,7 @@ from subprocess import CompletedProcess
 from evidence_binding import snapshot, receipt_status
 from workflow_tools import cmd_sync, cmd_run_bound
 from render_delivery_card import main as render_card
+from test_quality_review import fixture, save
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -80,6 +81,27 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stable"):
             cmd_sync(self.v)
         self.assertEqual(self.sc.read_bytes(), before)
+
+    def test_stable_sync_requires_quality_decision_even_with_dual_pass(self):
+        self.mj()
+        self.native()
+        sc = json.loads(self.sc.read_text())
+        sc["asset"]["version_tag"] = "stable"
+        self.write(self.sc, sc)
+        before = self.sc.read_bytes()
+        with self.assertRaisesRegex(ValueError, "quality_review"):
+            cmd_sync(self.v)
+        self.assertEqual(self.sc.read_bytes(), before)
+        doc = fixture(self.v)
+        doc["stop_reason"] = "target_met"  # false green: selected 5.93 > target 3
+        save(self.v, doc)
+        with self.assertRaisesRegex(ValueError, "target not met"):
+            cmd_sync(self.v)
+        self.assertEqual(self.sc.read_bytes(), before)
+        doc["stop_reason"] = "tradeoff"
+        save(self.v, doc)
+        cmd_sync(self.v)
+        self.assertEqual(json.loads(self.sc.read_text())["physics_gate"]["isaac_native_physx"], "PASS")
 
     def test_external_dependency_and_stale_raw(self):
         self.u.write_text("#usda 1.0\n@../../outside.usda@")

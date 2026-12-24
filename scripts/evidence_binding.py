@@ -12,8 +12,8 @@ PHYSICS_TEST_IDS = {
 }
 
 
-def snapshot(version: Path) -> dict[str, str]:
-    """Hash the entire self-contained models tree, not just an entry file."""
+def local_model_hashes(version: Path, *, native_only: bool = False) -> dict[str, str]:
+    """Hash local model bytes; does not claim external dependency closure."""
     root = version.resolve() / "models"
     if not root.is_dir() or root.is_symlink():
         raise ValueError("missing or symlinked models directory")
@@ -24,10 +24,18 @@ def snapshot(version: Path) -> dict[str, str]:
         if p.is_file():
             rel = p.relative_to(version.resolve()).as_posix()
             # Browser-only output and consumer configuration are not native standalone inputs.
-            if not rel.startswith(("models/glb/", "models/eden/")):
+            if not native_only or not rel.startswith(("models/glb/", "models/eden/")):
                 files[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
     if not files:
         raise ValueError("empty models directory")
+
+    return files
+
+
+def snapshot(version: Path) -> dict[str, str]:
+    """Hash the self-contained native models tree and verify dependency closure."""
+    root = version.resolve() / "models"
+    files = local_model_hashes(version, native_only=True)
 
     def ref(base: Path, name: str):
         if not name or Path(name).is_absolute() or ":" in name or "\\" in name:

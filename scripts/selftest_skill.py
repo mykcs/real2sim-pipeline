@@ -109,6 +109,7 @@ def main() -> None:
 
         run([sys.executable, str(ROOT / "scripts/test_compose_world.py")])
         run([sys.executable, str(ROOT / "scripts/test_evidence_binding.py")])
+        run([sys.executable, str(ROOT / "scripts/test_quality_review.py")])
         print("SELFTEST_SKILL_V2_PASS")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

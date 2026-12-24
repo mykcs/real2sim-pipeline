@@ -14,6 +14,7 @@ from typing import Any, Dict, List
 
 from r2s_kit.contract import METHOD_KEYS
 from evidence_binding import snapshot, receipt_status, PHYSICS_TEST_IDS
+from quality_review import check_quality_review
 
 CASCADE_HINTS = {
     "height_z_m": "检查：立柱重叠量、摇把/横梁净空、桌面碰撞顶面 z、质心 Z、俯视/特写相机高度",
@@ -209,8 +210,10 @@ def cmd_sync(ver_dir: Path, skip_mujoco: bool = False) -> None:
         m_map[key]["note"] = f"Current evidence status: {status}."
     manifest_p = ver_dir / "manifest.json"
     manifest = json.loads(manifest_p.read_text()) if manifest_p.exists() else {}
-    if (sc["asset"].get("version_tag") == "stable" or manifest.get("version_tag") == "stable") and (mj_status, isaac_status) != ("PASS", "PASS"):
-        raise ValueError("stable requires current bound dual-engine PASS; historical asset is unchanged")
+    if sc["asset"].get("version_tag") == "stable" or manifest.get("version_tag") == "stable":
+        if (mj_status, isaac_status) != ("PASS", "PASS"):
+            raise ValueError("stable requires current bound dual-engine PASS; historical asset is unchanged")
+        check_quality_review(ver_dir)  # sync mutates a release; read-only historical status remains available
 
     # Epistemic check: no PASS test may mention NOT_RUN
     for t in pg.get("tests", []):
@@ -317,6 +320,9 @@ def main() -> None:
     p_bound.add_argument("--raw", type=Path, required=True)
     p_bound.add_argument("command", nargs=argparse.REMAINDER)
 
+    p_quality = sub.add_parser("quality-check", help="Validate quality decision for new/revised Asset or World release")
+    p_quality.add_argument("--version-dir", type=Path, required=True)
+
     p_st = sub.add_parser("status")
     p_st.add_argument("--version-dir", type=Path, required=True)
 
@@ -332,6 +338,13 @@ def main() -> None:
     elif args.cmd == "run-bound":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
         sys.exit(cmd_run_bound(args.version_dir.resolve(), args.raw.resolve(), command))
+    elif args.cmd == "quality-check":
+        try:
+            check_quality_review(args.version_dir)
+        except (ValueError, OSError, TypeError, OverflowError) as exc:
+            print(f"QUALITY_HOLD: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print("QUALITY_DECISION_PASS (decision/evidence only; native gates remain required)")
     elif args.cmd == "status":
         cmd_status(args.version_dir.resolve())
 
