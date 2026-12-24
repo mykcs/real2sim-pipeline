@@ -3,7 +3,7 @@ name: real2sim-pipeline
 description: Create, upgrade, or compose physics-reliable Real-to-Sim assets and Worlds from videos, dimensions or existing versioned assets; produce OpenUSD, MuJoCo, preview, evidence and an authorized team-platform handoff. Not general 3D art.
 ---
 
-# Real-to-Sim Asset Skill (v2.3)
+# Real-to-Sim Asset Skill (v2.4)
 
 Single-link entry: read this file; load references only on demand. Code and generated §4 are the API contract. User's actual goal, authority and verifiable evidence outrank a mechanical checklist.
 
@@ -15,8 +15,9 @@ Single-link entry: read this file; load references only on demand. Code and gene
 - **S2 核对**：仅 blind_then_reflect 路线先保存盲猜（`workflow_tools.py snapshot-blind --spec <spec>`），实测后 `workflow_tools.py reflect --old-spec <old> --new-spec <new> --scorecard <card>`，联动修正几何、物理与相机；其它路线直接 S3。看实际初版/改版图后再继续；未经用户定稿只留本地候选，不逐版发 main。原垫上家具由 World 按 mat_top 放置。
 - **S3 验收**：见 §2 双方验收分工。独立物理资产用 `python3 scripts/verify_asset.py --version-dir <ver> --mode <static_support|dynamic_prop> [--support-z <m>]`。高墙/货架必须显式支持面；Isaac 按实际 support prim 世界坐标。原生 Isaac 路由先按 profile 决定：独立自包含 static_support 才用 §2.1 的 `run-bound`；dynamic_prop（如待搬纸箱）必须用目标库既有 dynamic native PhysX T1–T4 gate（禁止下发 `run-bound`）；组合 World、外部依赖及复杂 profile 用目标库已有 dual gate（含递归引用/前后哈希/原生运行）。保持相对目录结构；不套专用考场，不造第二套。Standalone binding 只接受自包含文本 USD/MJCF；不能证明闭包时 HOLD，转消费者 gate。只有双原生 PASS 与当前输入绑定才可 stable。
 - **S3 最小充分检查**：文档/门户只验对应链接、构建和实际页面；纯视觉改动同机位原生图并证明编译物理字段/碰撞等价，旧收据标历史；无法证明才重跑受影响物理门禁。增删/移动实例核对闭包、数量、位姿、支承面、双引擎 profile；质量/摩擦/碰撞/关节变化跑相关物理测试。GPU 先核对授权/隔离/资源，禁止盲目重试或修改共享生产。
+- **S3 主动优化（不等用户催）**：首次验收前由 Brain 区分最低验收线、合理优化目标、试验预算/停止条件（目标有来源，非万能阈值）；初次达标后仍主动审基线、真实图和误差，找低成本高收益改进；有价值且授权内就试最小变更，比较基线/候选与副作用，保留最佳满足硬门禁的版本。只在目标达成、边际收益不足、明确质量权衡、预算用尽或真实阻塞时停止并给证据；不能仅以及格为理由，也不为追数字破坏真实性或重复物理试验。Brain 判断科学价值、设计与停止；Executor 实测、回传，不擅改阈值。新建/修订发布保存 `evidence/quality_review.json`，按 references/quality-review.md 执行 `python3 scripts/workflow_tools.py quality-check --version-dir <ver>`；该门禁独立于原生物理验收。
 - **S3 视觉**：浏览器碰撞代理不是外观；同视角/FOV/分辨率对比两个原生引擎。发光材质不等于照明，MuJoCo attach 不自动继承子模型 worldbody light；校对纹理 UV、灯具、曝光/色彩映射、相对亮度，先定 ROI/阈值/停止条件；无可靠光度参照不宣称 lux 实测。允许渲染器阴影/反射差异，不追像素一致。案例阈值仅见 references/world-composition-case.md。
-- **S4 交付**：标准包平级 models/usd、models/mujoco（必要时 models/eden）；README、manifest、SHA256SUMS、preview、适用的 source/evidence/scorecard；严格校验，原始素材、缓存、私有路径不入公开包。版本冻结；同一指定 stable 收口例外须明确批准，通过前向 PR 更新全部引用、哈希、卡片并核验归位输入；其它历史版本不动。依赖必须真实 stable。自己仓库 exact-head CI、合并后 main 读回，外部仓库按授权。
+- **S4 交付**：标准包平级 models/usd、models/mujoco（必要时 models/eden）；README、manifest、SHA256SUMS、preview、适用的 source/evidence/scorecard；新增/修订 stable 必须通过 quality-check（standalone sync 已强制，World/复杂资产在消费者发布前执行）；只读旧版本不补造收据。严格校验，原始素材、缓存、私有路径不入公开包。版本冻结；同一指定 stable 收口例外须明确批准，通过前向 PR 更新全部引用、哈希、卡片并核验归位输入；其它历史版本不动。依赖必须真实 stable。自己仓库 exact-head CI、合并后 main 读回，外部仓库按授权。
 - **S4 门户与消费**：Assets/Worlds 一级分开，scene 才是 World，隐藏 deprecated；显示真实版本选择器、实例组成与数量、三类预览（浏览器/Isaac/MuJoCo）、完整路径与复制反馈、专业信息折叠。不可虚构版本/图片/路径。生成唯一 canonical 包的消费投影并按目标平台既有接口注册；实际页面/API 与引擎加载旧/新版本须有 witness 和输入哈希；加载不等于任务成功。上游无权限时只准备最小候选（base/head、diff、PR 正文、正负测试、加载证据、回滚），HOLD；不擅自提交 PR/合并/发布/重启。Dataset 原始素材另获共享授权。
 - **P2→P3 可选**：先以 P2 + 宽 DR 训练；真机明确接触失配才按 references/p2-to-p3-calibration.md 做受控标定、`calibrate_p2_to_p3.py` 收窄已实测参数，再验受影响物理项。不把科学探索阻塞基本交付。
 
@@ -27,7 +28,7 @@ Single-link entry: read this file; load references only on demand. Code and gene
 | 验收 | AI Studio / Brain | MacBook / Executor |
 |---|---|---|
 | S0/S1/S2 | 素材、尺寸来源、参数、代码、布局与真实回传图的视觉审核 | 盘点实际版本，构建、文件存在/可打开、原生图、尺寸/引用自动检查 |
-| S3 | 定义 profile/工况/指标与停止线；审 JSON、同机位真实图与限制；定位错误并修代码 | 运行真实引擎，记录版本/命令/运行 ID/指标/模型绑定/退出码；执行最小充分的自动检查 |
+| S3 | 定义 profile/工况/验收线/优化目标/停止线；主动判断机会并审 JSON、同机位真实图与限制；定位错误并修代码 | 运行真实引擎，记录版本/命令/运行 ID/指标/模型绑定/退出码；执行最小充分的自动检查；核对 quality 决策证据及退出码 |
 | S4 | 审包语义、用户需求与视觉定稿、发布权限；不把文本审查称作原生测试 | strict 包/哈希/Git/CI/门户实际加载/目标消费 witness |
 | P3 | 设计及解释实测、确认数据来源 | 已获准的人/真机/服务器实际采集与执行 |
 
